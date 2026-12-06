@@ -58,7 +58,7 @@ Jarvis understands natural language, executes multi-step plans, remembers past c
 ```bash
 cd backend
 cp .env.example .env
-# Edit .env and add your API keys (at minimum OPENAI_API_KEY)
+# Edit .env and add at least one provider API key
 
 pip install -r requirements.txt
 uvicorn app.main:app --reload
@@ -87,7 +87,7 @@ Open `app/` in Android Studio, sync Gradle, and run on a device or emulator.
 - **🔧 Tool Execution**: Web search, code execution (sandboxed), Android device bridge
 - **📌 Persistent Memory**: ChromaDB vector store for semantic recall across sessions
 - **🎙️ Voice Toggle**: Built-in voice command support
-- **🔑 Multi-Provider AI**: OpenAI, Anthropic Claude, Google Gemini, local Ollama
+- **🔑 Multi-Provider AI**: OpenAI, Anthropic Claude, Google Gemini, Groq, Mistral, OpenRouter, DeepSeek, and NVIDIA, plus custom OpenAI/Anthropic/Google-compatible endpoints
 - **📱 Android Integration**: Overlay service, accessibility automation, app control
 - **📊 Plan & Timeline**: Visual step-by-step plan execution with status tracking
 - **🌙 Dark Mode**: Light/dark/system theme support
@@ -100,8 +100,11 @@ Open `app/` in Android Studio, sync Gradle, and run on a device or emulator.
 │   │   ├── agents/       # AI agents (orchestrator, conversation, planner, memory)
 │   │   ├── database/     # ChromaDB vector store
 │   │   ├── models/       # Pydantic validation models
+│   │   ├── providers/    # Provider gateway, protocol adapters, private catalog
+│   │   ├── routes/       # Provider discovery and proxy HTTP routes
 │   │   ├── tools/        # Tool registry (web search, code exec, android)
-│   │   ├── config.py     # Central configuration
+│   │   ├── config.py     # App, CORS, and proxy-domain configuration
+│   │   ├── deps.py       # Shared FastAPI dependencies (gateway injection)
 │   │   └── main.py       # FastAPI app + WebSocket endpoints
 │   ├── tests/            # E2E + unit tests
 │   └── requirements.txt
@@ -128,11 +131,20 @@ Copy `backend/.env.example` to `backend/.env` and configure:
 | `OPENAI_API_KEY`    | OpenAI API key (primary)       | -                              |
 | `ANTHROPIC_API_KEY` | Anthropic API key (fallback)   | -                              |
 | `GOOGLE_API_KEY`    | Google AI API key (fallback)   | -                              |
+| `GROQ_API_KEY`      | Groq API key                   | -                              |
+| `MISTRAL_API_KEY`   | Mistral API key                | -                              |
+| `OPENROUTER_API_KEY`| OpenRouter API key             | -                              |
+| `DEEPSEEK_API_KEY`  | DeepSeek API key               | -                              |
+| `NVIDIA_API_KEY`    | NVIDIA API key                 | -                              |
 | `HOST`              | Server bind address            | `127.0.0.1`                    |
 | `PORT`              | Server port                    | `8000`                         |
 | `DEBUG`             | Enable hot reload              | `false`                        |
 | `LOG_LEVEL`         | Logging verbosity              | `INFO`                         |
 | `CORS_ORIGINS`      | Allowed CORS origins (comma separated) | `http://localhost:3000` |
+
+Provider keys are resolved by the backend gateway in this order: OpenAI,
+Anthropic, Google, Groq, Mistral, OpenRouter, DeepSeek, NVIDIA. A request can
+override this with its own API key.
 
 ## API Endpoints
 
@@ -141,6 +153,10 @@ Copy `backend/.env.example` to `backend/.env` and configure:
 | GET    | `/`                | Server info                       |
 | GET    | `/api/health`      | Health check                      |
 | GET    | `/api/memories`    | List/search stored memories       |
+| GET    | `/api/providers`   | Portable provider descriptors     |
+| POST   | `/api/providers/detect` | Detect provider from API key |
+| POST   | `/api/providers/models` | List models (`source` is `remote` or `fallback`) |
+| POST   | `/api/proxy/test`  | Test a provider connection        |
 | POST   | `/api/proxy/chat`  | Proxy chat completion to AI API   |
 | POST   | `/api/proxy/embeddings` | Proxy embedding request       |
 | WS     | `/ws/chat`         | Streaming chat WebSocket          |
@@ -159,7 +175,7 @@ pytest tests/e2e_test_streaming.py -v
 
 ## Security
 
-- **SSRF Protection**: Proxy endpoints only allow requests to a predefined domain allowlist
+- **SSRF Protection**: Proxy endpoints only allow requests to an exact hostname/port allowlist; local servers must be listed explicitly (for example `localhost:11434`)
 - **Input Validation**: All WebSocket messages validated via Pydantic models
 - **Size Limits**: HTTP body capped at 1MB, WebSocket messages at 64KB
 - **API Key Safety**: Keys stored in client session storage (not persistent local storage)
