@@ -23,11 +23,31 @@ class PlannerAgent:
     def __init__(self, provider: str = "openai", model: str = "gpt-4o-mini"):
         self.provider = provider
         self.model_name = model
-        self.llm = ChatOpenAI(model=self.model_name, temperature=0)
         self.parser = PydanticOutputParser(pydantic_object=TaskPlan)
+        try:
+            self.llm = ChatOpenAI(model=self.model_name, temperature=0)
+        except Exception as exc:
+            # The orchestrator must start even when no OpenAI key is
+            # configured; other providers and the template path still work.
+            logger.warning("Planner LLM unavailable, using template plans: %s", exc)
+            self.llm = None
 
     async def create_plan(self, goal: str, context: Dict[str, Any] = {}) -> TaskPlan:
         """Decomposes a complex mobile-centric goal into executable steps."""
+        if self.llm is None:
+            return TaskPlan(
+                goal=goal,
+                steps=[
+                    TaskStep(
+                        id="1",
+                        description=f"Reason about and complete the goal: {goal}",
+                        action_type="reasoning",
+                        params={"goal": goal, "context": context},
+                    )
+                ],
+                estimated_time="unknown",
+            )
+
         prompt = ChatPromptTemplate.from_template(
             "You are the Jarvis Task Planner for a Mobile AI Operating System. "
             "Decompose the user's goal into specific executable steps for an Android device.\n\n"
@@ -41,13 +61,13 @@ class PlannerAgent:
             "{format_instructions}\n"
             "Plan:"
         )
-        
+
         input_data = {
             "goal": goal,
             "context": context,
             "format_instructions": self.parser.get_format_instructions()
         }
-        
+
         chain = prompt | self.llm | self.parser
         plan = await chain.ainvoke(input_data)
         logger.info(f"Generated mobile plan for goal: {goal}")
