@@ -395,6 +395,12 @@ Claude-inspired warm palette:
 
 ## Layer D: Device Automation
 
+The agreed behaviour for mobile computer-use — autonomy and approval gates,
+visual control indicators, privacy rules, human takeover, failure handling,
+and v1 acceptance scenarios — is specified in
+[MOBILE_CONTROL.md](MOBILE_CONTROL.md). The code sketches below describe the
+current implementation.
+
 ### Accessibility Service
 
 Reads screen and executes device actions:

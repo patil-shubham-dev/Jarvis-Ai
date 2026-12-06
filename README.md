@@ -162,6 +162,12 @@ override this with its own API key.
 | WS     | `/ws/chat`         | Streaming chat WebSocket          |
 | WS     | `/ws/stream`       | Raw event stream WebSocket        |
 
+## Documentation
+
+- [Mobile Control Behaviour](docs/MOBILE_CONTROL.md) — how Jarvis controls the phone, approval gates, privacy, visual indicators, and v1 acceptance scenarios
+- [Technical Architecture](docs/TECHNICAL_ARCHITECTURE.md)
+- [Setup Guide](docs/SETUP_GUIDE.md)
+
 ## Testing
 
 ```bash
