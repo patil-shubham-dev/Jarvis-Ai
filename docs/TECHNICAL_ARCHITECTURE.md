@@ -401,6 +401,20 @@ and v1 acceptance scenarios — is specified in
 [MOBILE_CONTROL.md](MOBILE_CONTROL.md). The code sketches below describe the
 current implementation.
 
+### Safety, approval, and privacy gates
+
+`SafetyEngine` classifies each planned action as safe to run or needing a
+one-time decision. `PlannerAgent` sends the decision to `ApprovalGate`, which
+suspends the loop until `JarvisOverlayService` presents an Approve / Edit /
+Cancel card. The gate has no timeout and fails closed when the card cannot be
+shown.
+
+`SensitiveScreenDetector` runs before the screen tree is diffed or sent to the
+model. Banking, payment, password-manager, password-field, PIN, OTP, and card
+screens pause the task. While such a screen is active, the accessibility
+service refuses screenshots, taps, swipes, and typing, including inside
+multi-step skills.
+
 ### Accessibility Service
 
 Reads screen and executes device actions:

@@ -162,6 +162,11 @@ Rules:
 - If the overlay cannot be displayed (for example, over a secure system
   screen), fall back to a high-priority notification with the same choices.
 
+> **Implementation status (2026-12-06):** the overlay card is built. If it
+> cannot be shown — overlay permission missing, service unavailable, or the
+> system refuses the window — the task stops and says so. It does **not**
+> auto-approve. The notification fallback is still to be built.
+
 ### Hard safety rules
 
 - **Never type a password, PIN, pattern, or one-time code.** If one is needed,
@@ -437,17 +442,53 @@ This is an honest gap list so future work does not assume something exists.
 |---|---|---|
 | Accessibility read/click/type/scroll/back/home | Exists in `JarvisAccessibilityService` | Harden selectors and verification |
 | Observe → think → act loop, 15-step cap | Exists in `PlannerAgent` | Align retries, progress timeout, hand-back message |
-| Screenshot / vision fallback | `ScreenCaptureService` and `LocalVisionEngine` exist | Verify integration and tree-first policy |
+| Screenshot / vision fallback | `ScreenCaptureService` and `LocalVisionEngine` exist; the accessibility screenshot path is blocked on sensitive screens | Verify integration and tree-first policy |
 | Per-app shortcuts | WhatsApp, Instagram, Email, Calendar, Settings, Spotify agents | Keep as fast paths; fall back to generic loop |
-| Floating orb, status, timeline, swipe trail | Exists in `JarvisOverlayService` | Add state colours and approval card |
-| Glowing screen border | Not implemented | Add non-touchable overlay border |
-| Action cursor with pre-action preview and ripple | Partial (`showTrail`) | Add target preview, tap ripple, typing caret |
-| Logo bubble with questions and approvals | Partial (status bubble) | Add logo, expand/collapse, approval actions |
-| Approval gates | `SafetyEngine` currently blocks dangerous actions outright | Replace block-only behaviour with Approve / Edit / Cancel |
-| Human takeover detection | Not implemented | Add human-action detection, Pause/Resume/Stop |
-| Sensitive-screen detection | Not implemented | Add package list, password-field detection, pause and capture block |
+| Floating orb, status, timeline, swipe trail | Exists in `JarvisOverlayService` | Add Pause/Stop/Resume controls |
+| Glowing screen border | A basic execution border exists and takes orb state colours | Animated glow, reduced-motion handling, system-bar avoidance |
+| Action cursor with pre-action preview and ripple | Partial (`ExecutionVisualizerView` has tap and trail drawing) | Add target preview before acting and a typing caret |
+| Logo bubble with questions and approvals | Status bubble exists; approval/privacy card is built | Add the Jarvis logo, expand/collapse, and question answers |
+| Approval gates | Built: `SafetyEngine` classifies actions and `ApprovalGate` suspends for one-time Approve / Edit / Cancel. Click classification is keyword-based | Add per-app selector precision and the notification fallback |
+| Sensitive-screen detection and privacy pause | Built: `SensitiveScreenDetector` pauses on bank/payment/password-manager packages, password fields, PIN/OTP/card prompts. Screenshots, taps, swipes, and typing are refused while sensitive | Expand the package list and keep it current |
+| Human takeover detection | Only the privacy pause is implemented | Add human tap/scroll and app-switch detection, Pause/Resume/Stop in the orb |
 | Local task history with retention | Partial (`ExecutionTracker`) | Add Room storage, 7-day cleanup, UI, clear |
 | Voice rules | Voice toggle exists | Speak only for questions, approvals, blockers, important messages |
+
+### What the approval gate currently covers
+
+- High-level sending tools: `send_whatsapp` and `communication` with
+  `whatsapp`, `sms`, `email`, or similar types. The card shows the recipient
+  and the full message, and the message can be edited before approval.
+- Low-level clicks whose label contains a risky term: payments, deletions,
+  account/security, calls, sending/publishing, app installs, and important
+  settings changes. These cards show the label but cannot edit it.
+- Settings clicks are only treated as changes when the foreground app is
+  Settings or the label contains an explicit action verb. A chat message that
+  mentions "Wi-Fi" does not trigger a card.
+- Unknown tools and blind coordinate taps (`tap_at`) ask rather than run. A
+  coordinate tap has no label, so Jarvis cannot verify what it will hit.
+- Internal status posts, opening apps, playing media, scrolling, labeled
+  clicks, typing into ordinary fields, and screen observation run
+  automatically.
+- Typing into a password field is refused by the accessibility service, and a
+  sensitive screen blocks screenshots and all gestures regardless of which
+  skill is running.
+
+The gate is deliberately conservative. A false card is better than a message
+or payment the user did not approve.
+
+### Known limits (2026-12-06)
+
+- The screen is not re-read after the card closes. A selector click fails
+  safely if its target disappeared, but the approved action is what runs. The
+  planned re-check before acting is still to be built.
+- If the overlay card cannot be displayed, the task stops. The notification
+  fallback is not built.
+- Human-takeover detection and local task history are not built yet; see the
+  capability table above.
+- Taps issued inside an allowed skill's own code (for example Spotify's
+  fallback taps) are not label-classified. Sensitive-screen blocking still
+  applies to them.
 
 ---
 
