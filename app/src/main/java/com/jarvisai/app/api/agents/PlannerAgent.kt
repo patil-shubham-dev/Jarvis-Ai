@@ -8,7 +8,11 @@ import com.jarvisai.app.api.context.ScreenStateEngine
 import com.jarvisai.app.core.action.ActionEngine
 import com.jarvisai.app.core.skills.ExecutionTracker
 import com.jarvisai.app.core.skills.SkillManager
+import com.jarvisai.app.core.security.ApprovalGate
+import com.jarvisai.app.core.security.SafetyDecision
 import com.jarvisai.app.core.security.SafetyEngine
+import com.jarvisai.app.core.security.ScreenSignal
+import com.jarvisai.app.core.security.SensitiveScreenDetector
 import com.jarvisai.app.utils.SecurePrefs
 import com.jarvisai.app.service.JarvisOverlayService
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -16,6 +20,7 @@ import org.json.JSONArray
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Sentinel V4.1 Recursive Planner.
@@ -30,6 +35,8 @@ class PlannerAgent @Inject constructor(
     private val executionTracker: ExecutionTracker,
     private val screenStateEngine: ScreenStateEngine,
     private val safetyEngine: SafetyEngine,
+    private val sensitiveScreenDetector: SensitiveScreenDetector,
+    private val approvalGate: ApprovalGate,
     private val actionEngine: ActionEngine,
     private val gson: Gson
 ) {
@@ -82,6 +89,42 @@ class PlannerAgent @Inject constructor(
                 // 1. Observe
                 JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.ANALYZING)
                 val screenNodes = com.jarvisai.app.service.JarvisAccessibilityService.instance?.getScreenNodes() ?: emptyList()
+
+                // Privacy gate: run before the screen is diffed, stored, or sent
+                // to the model. Nothing from a sensitive screen leaves the phone.
+                val sensitivity = sensitiveScreenDetector.detect(
+                    screenStateEngine.state.value.currentPackage,
+                    screenNodes.map { node ->
+                        ScreenSignal(
+                            text = node.text,
+                            contentDescription = node.contentDescription,
+                            className = node.className,
+                            isPassword = node.isPassword
+                        )
+                    }
+                )
+                if (sensitivity.isSensitive) {
+                    JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.PAUSED)
+                    JarvisOverlayService.instance?.updateStatus("Paused for privacy")
+                    skillManager.get().runSkill("communication", mapOf(
+                        "type" to "post_status",
+                        "text" to "🔒 ${sensitivity.reason}"
+                    ))
+
+                    ensureInterventionPresenter()
+                    val resume = approvalGate.requestPrivacyResume(
+                        sensitivity.reason ?: "This screen contains private information."
+                    )
+                    if (!resume) {
+                        executionTracker.failGoal("Stopped at a privacy pause")
+                        JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.IDLE)
+                        return "Stopped at a privacy pause. I did not read, capture, or change anything on that screen."
+                    }
+
+                    JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.ANALYZING)
+                    continue
+                }
+
                 val treeDiff = screenStateEngine.computeDiff(screenNodes)
                 val deviceState = screenStateEngine.getCurrentContextSummary()
                 
@@ -114,13 +157,51 @@ class PlannerAgent @Inject constructor(
                     return finalDesc
                 }
 
-                // 3. Safety Check
-                val safetyCheck = safetyEngine.isActionSafe(nextStep)
-                if (!safetyCheck.isSafe) {
-                    JarvisOverlayService.instance?.updateStatus("Safety Block: ${safetyCheck.reason}")
-                    executionTracker.failGoal("Safety Block: ${safetyCheck.reason}")
-                    JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.ERROR)
-                    return "Safety Pause: ${safetyCheck.reason}"
+                // 3. Safety check: ask before anything risky runs.
+                val params = (nextStep.params ?: emptyMap()).toMutableMap()
+                when (val decision = safetyEngine.evaluate(
+                    nextStep.toolName,
+                    params,
+                    screenStateEngine.state.value.currentPackage
+                )) {
+                    SafetyDecision.Allow -> Unit
+
+                    is SafetyDecision.NeedsApproval -> {
+                        val approval = decision.approval
+                        JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.PAUSED)
+                        JarvisOverlayService.instance?.updateStatus("Waiting for your approval...")
+                        skillManager.get().runSkill("communication", mapOf(
+                            "type" to "post_status",
+                            "text" to "⏸ ${approval.title}"
+                        ))
+
+                        ensureInterventionPresenter()
+                        when (val answer = approvalGate.requestApproval(approval)) {
+                            ApprovalGate.Decision.Approved -> Unit
+
+                            is ApprovalGate.Decision.Edited -> {
+                                val key = approval.editableParamKey
+                                if (key == null) {
+                                    executionTracker.failGoal("Approved edit could not be applied")
+                                    JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.ERROR)
+                                    return "I stopped because the approved edit could not be applied. Nothing was sent or changed."
+                                }
+                                params[key] = answer.text
+                            }
+
+                            ApprovalGate.Decision.Cancelled -> {
+                                executionTracker.failGoal("Approval cancelled by the user")
+                                JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.IDLE)
+                                return "Stopped at your request. Nothing was sent or changed."
+                            }
+
+                            ApprovalGate.Decision.Unavailable -> {
+                                executionTracker.failGoal("Approval card unavailable")
+                                JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.ERROR)
+                                return "I couldn't show the approval card, so I stopped. Nothing was sent or changed. Check that the overlay permission is enabled."
+                            }
+                        }
+                    }
                 }
 
                 // 4. Act
@@ -138,13 +219,15 @@ class PlannerAgent @Inject constructor(
                     "text" to "• ${nextStep.description ?: "Executing ${nextStep.toolName}"}"
                 ))
 
-                val tool = nextStep.toolName ?: "unknown"
-                val params = nextStep.params ?: emptyMap()
+                val tool = nextStep.toolName
                 val result = skillManager.get().runSkill(tool, params)
                 executionTracker.updateLastStep(result)
 
-                // Add to history for next iteration
-                conversationHistory.add(com.jarvisai.app.api.Message("assistant", gson.toJson(nextStep)))
+                // Add to history for the next iteration, including any approved edit.
+                conversationHistory.add(com.jarvisai.app.api.Message(
+                    "assistant",
+                    gson.toJson(nextStep.copy(params = params))
+                ))
                 conversationHistory.add(com.jarvisai.app.api.Message("user", "Result: ${result.message}. Success: ${result.success}"))
 
                 // 5. Verify & Adapt
@@ -179,6 +262,32 @@ class PlannerAgent @Inject constructor(
 
     private fun updateOverlay(msg: String) {
         JarvisOverlayService.instance?.updateStatus(msg)
+    }
+
+    /**
+     * The overlay service hosts the approval and privacy cards, but it is only
+     * started from Settings today. Bring it up on demand so a task that needs
+     * the user is never left waiting behind a card that cannot appear.
+     */
+    private suspend fun ensureInterventionPresenter() {
+        if (approvalGate.hasPresenter()) return
+        if (!android.provider.Settings.canDrawOverlays(context)) return
+
+        try {
+            androidx.core.content.ContextCompat.startForegroundService(
+                context,
+                android.content.Intent(context, JarvisOverlayService::class.java)
+            )
+        } catch (e: Exception) {
+            Log.w("PlannerAgent", "Could not start overlay service for approval", e)
+            return
+        }
+
+        withTimeoutOrNull(1500) {
+            while (!approvalGate.hasPresenter()) {
+                delay(50)
+            }
+        }
     }
 
     private suspend fun returnToJarvis(summary: String) {

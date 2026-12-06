@@ -25,6 +25,7 @@ class JarvisOrbView @JvmOverloads constructor(
     private val thinkingColor = context.getColor(com.jarvisai.app.R.color.jarvis_primary)
     private val analyzingColor = context.getColor(com.jarvisai.app.R.color.jarvis_accent)
     private val executingColor = context.getColor(com.jarvisai.app.R.color.jarvis_primary)
+    private val pausedColor = context.getColor(com.jarvisai.app.R.color.status_warning)
     private val successColor = context.getColor(com.jarvisai.app.R.color.status_success)
     private val errorColor = context.getColor(com.jarvisai.app.R.color.status_error)
 
@@ -65,6 +66,7 @@ class JarvisOrbView @JvmOverloads constructor(
             OrbState.THINKING -> thinkingColor
             OrbState.ANALYZING -> analyzingColor
             OrbState.EXECUTING -> executingColor
+            OrbState.PAUSED -> pausedColor
             OrbState.SUCCESS -> successColor
             OrbState.ERROR -> errorColor
         }

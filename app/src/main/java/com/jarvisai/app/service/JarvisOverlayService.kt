@@ -8,6 +8,9 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
+import android.widget.Button
+import android.widget.EditText
 import android.widget.TextView
 import android.util.Log
 import android.view.animation.AlphaAnimation
@@ -15,6 +18,8 @@ import android.view.animation.Animation
 import android.view.animation.ScaleAnimation
 import android.view.animation.AnimationSet
 import com.jarvisai.app.R
+import com.jarvisai.app.core.security.ActionApproval
+import com.jarvisai.app.core.security.ApprovalGate
 import com.jarvisai.app.notifications.JarvisNotificationManager
 import com.jarvisai.app.ui.activities.MainActivity
 import kotlinx.coroutines.*
@@ -26,10 +31,13 @@ import javax.inject.Inject
 private const val TAG = "JarvisOverlay"
 
 @AndroidEntryPoint
-class JarvisOverlayService : Service() {
+class JarvisOverlayService : Service(), ApprovalGate.Presenter {
 
     @Inject
     lateinit var skillManager: SkillManager
+
+    @Inject
+    lateinit var approvalGate: ApprovalGate
 
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
@@ -39,11 +47,12 @@ class JarvisOverlayService : Service() {
     private var visualizerView: com.jarvisai.app.ui.views.ExecutionVisualizerView? = null
     private var timelineView: View? = null
     private var meetingPillView: View? = null
+    private var interventionView: View? = null
     private var isTaskRunning = false
     private var currentOrbState = OrbState.HIDDEN
 
     enum class OrbState {
-        HIDDEN, IDLE, LISTENING, THINKING, ANALYZING, EXECUTING, SUCCESS, ERROR
+        HIDDEN, IDLE, LISTENING, THINKING, ANALYZING, EXECUTING, PAUSED, SUCCESS, ERROR
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -63,6 +72,7 @@ class JarvisOverlayService : Service() {
         
         // Overlay is hidden by default now
         skillManager.setOverlay(this)
+        approvalGate.registerPresenter(this)
     }
 
     private var hideRunnable: Runnable? = null
@@ -142,7 +152,7 @@ class JarvisOverlayService : Service() {
         hideRunnable?.let { handler.removeCallbacks(it) }
         
         // Don't hide if task is running or Jarvis is talking/listening
-        if (isTaskRunning || currentOrbState == OrbState.LISTENING || currentOrbState == OrbState.THINKING || currentOrbState == OrbState.ANALYZING || currentOrbState == OrbState.EXECUTING) return
+        if (isTaskRunning || currentOrbState == OrbState.LISTENING || currentOrbState == OrbState.THINKING || currentOrbState == OrbState.ANALYZING || currentOrbState == OrbState.EXECUTING || currentOrbState == OrbState.PAUSED) return
 
         hideRunnable = Runnable {
             overlayView?.animate()?.alpha(0f)?.setDuration(1000)?.withEndAction {
@@ -202,6 +212,10 @@ class JarvisOverlayService : Service() {
                 }
                 OrbState.EXECUTING -> {
                     showBorder(android.graphics.Color.parseColor("#00D4FF"))
+                }
+                OrbState.PAUSED -> {
+                    showBorder(android.graphics.Color.parseColor("#D4A050"))
+                    overlayView?.alpha = 1.0f
                 }
                 OrbState.SUCCESS -> {
                     com.jarvisai.app.utils.HapticUtil.vibrate(this, com.jarvisai.app.utils.HapticUtil.Pattern.SUCCESS)
@@ -484,8 +498,164 @@ class JarvisOverlayService : Service() {
         timelineView = null
     }
 
+    // ══════════════ APPROVAL / PRIVACY CARD ══════════════
+
+    override fun showApproval(request: ActionApproval) {
+        handler.post {
+            setOrbState(OrbState.PAUSED)
+            updateStatus("Waiting for your approval...")
+            showIntervention(
+                header = getString(R.string.intervention_header_approval),
+                title = request.title,
+                details = request.details,
+                editableText = if (request.canEdit) request.editableText.orEmpty() else null,
+                approveLabel = getString(R.string.intervention_approve),
+                cancelLabel = getString(R.string.intervention_cancel),
+                privacy = false
+            )
+        }
+    }
+
+    override fun showPrivacyPause(reason: String) {
+        handler.post {
+            setOrbState(OrbState.PAUSED)
+            updateStatus("Paused for privacy")
+            showIntervention(
+                header = getString(R.string.intervention_privacy_header),
+                title = getString(R.string.intervention_privacy_title),
+                details = getString(R.string.intervention_privacy_details, reason),
+                editableText = null,
+                approveLabel = getString(R.string.intervention_resume),
+                cancelLabel = getString(R.string.intervention_stop_task),
+                privacy = true
+            )
+        }
+    }
+
+    override fun dismissIntervention() {
+        handler.post { hideIntervention() }
+    }
+
+    private fun showIntervention(
+        header: String,
+        title: String,
+        details: String,
+        editableText: String?,
+        approveLabel: String,
+        cancelLabel: String,
+        privacy: Boolean
+    ) {
+        hideIntervention()
+
+        val wm = windowManager
+        if (wm == null) {
+            Log.e(TAG, "No window manager for intervention card")
+            approvalGate.cancelPending()
+            return
+        }
+
+        val view = LayoutInflater.from(this).inflate(R.layout.overlay_intervention, null)
+        val input = view.findViewById<EditText>(R.id.intervention_input)
+        val editButton = view.findViewById<Button>(R.id.intervention_edit)
+        val cancelButton = view.findViewById<Button>(R.id.intervention_cancel)
+        val approveButton = view.findViewById<Button>(R.id.intervention_approve)
+
+        view.findViewById<TextView>(R.id.intervention_header).text = header
+        view.findViewById<TextView>(R.id.intervention_title).text = title
+        view.findViewById<TextView>(R.id.intervention_details).text = details
+        approveButton.text = approveLabel
+        cancelButton.text = cancelLabel
+
+        if (editableText != null) {
+            input.visibility = View.VISIBLE
+            input.setText(editableText)
+            editButton.visibility = View.VISIBLE
+            editButton.setOnClickListener {
+                input.requestFocus()
+                input.setSelection(0, input.text.length)
+                val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+                imm.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
+            }
+        } else {
+            input.visibility = View.GONE
+            editButton.visibility = View.GONE
+        }
+
+        cancelButton.setOnClickListener {
+            if (privacy) approvalGate.privacyStop() else approvalGate.cancel()
+        }
+
+        approveButton.setOnClickListener {
+            if (privacy) {
+                approvalGate.privacyResume()
+                return@setOnClickListener
+            }
+
+            if (editableText != null) {
+                val edited = input.text.toString()
+                if (edited.isBlank()) {
+                    input.error = "This can't be empty"
+                    return@setOnClickListener
+                }
+                approvalGate.approveEdited(edited)
+            } else {
+                approvalGate.approve()
+            }
+        }
+
+        // The privacy card must not steal focus: the user needs to finish the
+        // step in the app underneath. The approval card may need the keyboard
+        // to edit a message, so only that one is focusable.
+        val windowFlags = if (privacy) {
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+        } else {
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+        }
+
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            windowFlags,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            y = 72
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        }
+
+        try {
+            wm.addView(view, params)
+            interventionView = view
+            view.alpha = 0f
+            view.animate()?.alpha(1f)?.setDuration(200)?.start()
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to show intervention card", e)
+            approvalGate.cancelPending()
+        }
+    }
+
+    private fun hideIntervention() {
+        val view = interventionView ?: return
+        interventionView = null
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+        try {
+            imm.hideSoftInputFromWindow(view.windowToken, 0)
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to hide keyboard for intervention card", e)
+        }
+        try {
+            windowManager?.removeView(view)
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to remove intervention card", e)
+        }
+    }
+
     override fun onDestroy() {
         serviceScope.cancel()
+        approvalGate.unregisterPresenter(this)
+        hideIntervention()
         overlayView?.let { 
             try {
                 windowManager?.removeView(it)

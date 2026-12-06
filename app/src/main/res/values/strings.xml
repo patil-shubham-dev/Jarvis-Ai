@@ -47,4 +47,15 @@
     <string name="category_yesterday">Yesterday</string>
     <string name="category_older">Older</string>
     <string name="clear_history">Clear All Chats</string>
+
+    <!-- Mobile control: approval and privacy cards -->
+    <string name="intervention_header_approval">Jarvis needs your approval</string>
+    <string name="intervention_edit">Edit</string>
+    <string name="intervention_cancel">Cancel</string>
+    <string name="intervention_approve">Approve</string>
+    <string name="intervention_privacy_header">Privacy pause</string>
+    <string name="intervention_privacy_title">I stopped reading this screen</string>
+    <string name="intervention_privacy_details">%1$s\n\nFinish this step yourself, then choose Resume. I will re-read the screen and continue from where you are.</string>
+    <string name="intervention_resume">Resume</string>
+    <string name="intervention_stop_task">Stop task</string>
 </resources>

@@ -13,6 +13,8 @@ import android.view.accessibility.AccessibilityNodeInfo
 import com.jarvisai.app.api.context.ContextEngine
 import com.jarvisai.app.api.vision.LocalVisionEngine
 import com.jarvisai.app.api.context.ScreenStateEngine
+import com.jarvisai.app.core.security.ScreenSignal
+import com.jarvisai.app.core.security.SensitiveScreenDetector
 import com.jarvisai.app.core.skills.SkillManager
 import com.jarvisai.app.ui.activities.MainActivity
 import dagger.hilt.android.AndroidEntryPoint
@@ -39,6 +41,9 @@ class JarvisAccessibilityService : AccessibilityService(), com.jarvisai.app.core
 
     @Inject
     lateinit var screenStateEngine: ScreenStateEngine
+
+    @Inject
+    lateinit var sensitiveScreenDetector: SensitiveScreenDetector
 
     @Inject
     lateinit var habitRepository: com.jarvisai.app.data.repository.HabitRepository
@@ -127,8 +132,40 @@ class JarvisAccessibilityService : AccessibilityService(), com.jarvisai.app.core
         }
     }
 
+    // ══════════════ PRIVACY ENFORCEMENT ══════════════
+
+    /**
+     * Re-checks the live screen instead of trusting the caller. This is the
+     * last line of defence: no skill, including a high-level multi-step one,
+     * can capture or touch a screen that looks sensitive.
+     */
+    private fun isCurrentScreenSensitive(): Boolean {
+        val root = rootInActiveWindow
+        val nodes = mutableListOf<ScreenStateEngine.NodeSummary>()
+        if (root != null) {
+            traverseNodesSummary(root, nodes, 0)
+        }
+        val signals = nodes.map { node ->
+            ScreenSignal(
+                text = node.text,
+                contentDescription = node.contentDescription,
+                className = node.className,
+                isPassword = node.isPassword
+            )
+        }
+        val packageName = screenStateEngine.state.value.currentPackage
+            .ifBlank { root?.packageName?.toString().orEmpty() }
+        return sensitiveScreenDetector.detect(packageName, signals).isSensitive
+    }
+
+    private fun blockOnSensitiveScreen(action: String): Boolean {
+        if (!isCurrentScreenSensitive()) return false
+        Log.w(TAG, "$action blocked: sensitive screen")
+        return true
+    }
+
     // ══════════════ ACTIONS & GESTURES ══════════════
- 
+
     /**
      * Hybrid Click Engine: Tries node-based click first, then falls back to OCR/Visual Tap.
      */
@@ -203,6 +240,7 @@ class JarvisAccessibilityService : AccessibilityService(), com.jarvisai.app.core
      * Human-like typing with variable delays
      */
     suspend fun typeTextHumanLike(node: AccessibilityNodeInfo, text: String): Boolean {
+        if (node.isPassword || blockOnSensitiveScreen("Typing")) return false
         val arguments = Bundle()
         val currentText = StringBuilder()
         
@@ -281,6 +319,7 @@ class JarvisAccessibilityService : AccessibilityService(), com.jarvisai.app.core
     }
 
     override fun performActionClick(query: String): Boolean {
+        if (blockOnSensitiveScreen("Click '$query'")) return false
         val node = findNode(query) ?: return false
         var target = node
         while (target != null && !target.isClickable) {
@@ -290,52 +329,62 @@ class JarvisAccessibilityService : AccessibilityService(), com.jarvisai.app.core
     }
 
     override fun typeText(node: AccessibilityNodeInfo, text: String): Boolean {
+        if (node.isPassword) {
+            Log.w(TAG, "Typing blocked: password field")
+            return false
+        }
+        if (blockOnSensitiveScreen("Typing")) return false
         val arguments = Bundle()
         arguments.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
         return node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)
     }
 
-    override suspend fun captureScreenshot(): android.graphics.Bitmap? = withTimeoutOrNull(5000) {
-        suspendCancellableCoroutine { cont ->
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                try {
-                    takeScreenshot(android.view.Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
-                        override fun onSuccess(screenshot: ScreenshotResult) {
-                            try {
-                                val buffer = screenshot.hardwareBuffer
-                                val bitmap = android.graphics.Bitmap.wrapHardwareBuffer(
-                                    buffer,
-                                    screenshot.colorSpace
-                                )
-                                // Force a software copy if needed to ensure availability across threads
-                                val result = if (bitmap != null && bitmap.config == android.graphics.Bitmap.Config.HARDWARE) {
-                                    bitmap.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
-                                } else {
-                                    bitmap
+    override suspend fun captureScreenshot(): android.graphics.Bitmap? {
+        if (blockOnSensitiveScreen("Screenshot")) return null
+
+        return withTimeoutOrNull(5000) {
+            suspendCancellableCoroutine { cont ->
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                    try {
+                        takeScreenshot(android.view.Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
+                            override fun onSuccess(screenshot: ScreenshotResult) {
+                                try {
+                                    val buffer = screenshot.hardwareBuffer
+                                    val bitmap = android.graphics.Bitmap.wrapHardwareBuffer(
+                                        buffer,
+                                        screenshot.colorSpace
+                                    )
+                                    // Force a software copy if needed to ensure availability across threads
+                                    val result = if (bitmap != null && bitmap.config == android.graphics.Bitmap.Config.HARDWARE) {
+                                        bitmap.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+                                    } else {
+                                        bitmap
+                                    }
+                                    cont.resume(result)
+                                } catch (e: Exception) {
+                                    Log.e(TAG, "Bitmap conversion failed", e)
+                                    cont.resume(null)
                                 }
-                                cont.resume(result)
-                            } catch (e: Exception) {
-                                Log.e(TAG, "Bitmap conversion failed", e)
+                            }
+
+                            override fun onFailure(errorCode: Int) {
+                                Log.e(TAG, "Screenshot capture failed: $errorCode")
                                 cont.resume(null)
                             }
-                        }
-
-                        override fun onFailure(errorCode: Int) {
-                            Log.e(TAG, "Screenshot capture failed: $errorCode")
-                            cont.resume(null)
-                        }
-                    })
-                } catch (e: Exception) {
-                    Log.e(TAG, "takeScreenshot exception", e)
+                        })
+                    } catch (e: Exception) {
+                        Log.e(TAG, "takeScreenshot exception", e)
+                        cont.resume(null)
+                    }
+                } else {
                     cont.resume(null)
                 }
-            } else {
-                cont.resume(null)
             }
         }
     }
 
     override fun performTap(x: Float, y: Float): Boolean {
+        if (blockOnSensitiveScreen("Tap")) return false
         Log.d(TAG, "Performing tap at ($x, $y)")
         val path = Path()
         path.moveTo(x, y)
@@ -348,6 +397,7 @@ class JarvisAccessibilityService : AccessibilityService(), com.jarvisai.app.core
     }
 
     override fun performSwipe(startX: Float, startY: Float, endX: Float, endY: Float, duration: Long): Boolean {
+        if (blockOnSensitiveScreen("Swipe")) return false
         val path = Path()
         path.moveTo(startX, startY)
         path.lineTo(endX, endY)
@@ -385,14 +435,15 @@ class JarvisAccessibilityService : AccessibilityService(), com.jarvisai.app.core
         node.getBoundsInScreen(bounds)
         val isClickable = node.isClickable
 
-        if (node.isVisibleToUser && (text.isNotBlank() || contentDesc != null || resourceId != null)) {
+        if (node.isVisibleToUser && (text.isNotBlank() || contentDesc != null || resourceId != null || node.isPassword)) {
             list.add(com.jarvisai.app.api.context.ScreenStateEngine.NodeSummary(
                 text = text,
                 contentDescription = contentDesc,
                 resourceId = resourceId,
                 className = className,
                 bounds = bounds,
-                isClickable = isClickable
+                isClickable = isClickable,
+                isPassword = node.isPassword
             ))
         }
 
@@ -413,7 +464,11 @@ class JarvisAccessibilityService : AccessibilityService(), com.jarvisai.app.core
         if (pkg.contains("inputmethod") || pkg.contains("keyboard")) return
 
         val className = node.className?.toString() ?: ""
-        val text = node.text?.toString() ?: node.contentDescription?.toString() ?: ""
+        val text = if (node.isPassword) {
+            "[password field]"
+        } else {
+            node.text?.toString() ?: node.contentDescription?.toString() ?: ""
+        }
         
         if (text.isNotBlank() && node.isVisibleToUser) {
             sb.append("- [${className.substringAfterLast('.')}] $text\n")
