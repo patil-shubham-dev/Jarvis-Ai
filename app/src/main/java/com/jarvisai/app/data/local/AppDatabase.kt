@@ -13,11 +13,13 @@ import com.jarvisai.app.data.local.dao.ChatSessionDao
 import com.jarvisai.app.data.local.dao.MemoryDao
 import com.jarvisai.app.data.local.dao.ReminderDao
 import com.jarvisai.app.data.local.dao.RoutineDao
+import com.jarvisai.app.data.local.dao.TaskHistoryDao
 import com.jarvisai.app.data.models.ChatMessageEntity
 import com.jarvisai.app.data.models.ChatSessionEntity
 import com.jarvisai.app.data.models.MemorySnippetEntity
 import com.jarvisai.app.data.models.ReminderEntity
 import com.jarvisai.app.data.models.RoutineEntity
+import com.jarvisai.app.data.models.TaskHistoryEntity
 
 val MIGRATION_4_5 = Migration(4, 5) { db ->
     db.execSQL("ALTER TABLE reminders ADD COLUMN sessionId TEXT DEFAULT NULL")
@@ -27,6 +29,22 @@ val MIGRATION_5_6 = Migration(5, 6) { db ->
     db.execSQL("ALTER TABLE chat_messages ADD COLUMN imageUrl TEXT DEFAULT NULL")
 }
 
+val MIGRATION_6_7 = Migration(6, 7) { db ->
+    db.execSQL(
+        """
+        CREATE TABLE IF NOT EXISTS `task_history` (
+            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `goal` TEXT NOT NULL,
+            `status` TEXT NOT NULL,
+            `startedAt` INTEGER NOT NULL,
+            `finishedAt` INTEGER NOT NULL,
+            `stepCount` INTEGER NOT NULL,
+            `screenshotPath` TEXT
+        )
+        """.trimIndent()
+    )
+}
+
 @Database(
     entities = [
         ChatMessageEntity::class, 
@@ -34,9 +52,10 @@ val MIGRATION_5_6 = Migration(5, 6) { db ->
         MemorySnippetEntity::class,
         ReminderEntity::class,
         RoutineEntity::class,
-        com.jarvisai.app.data.models.HabitEntity::class
+        com.jarvisai.app.data.models.HabitEntity::class,
+        TaskHistoryEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -47,6 +66,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun reminderDao(): ReminderDao
     abstract fun routineDao(): RoutineDao
     abstract fun habitDao(): com.jarvisai.app.data.local.dao.HabitDao
+    abstract fun taskHistoryDao(): TaskHistoryDao
 
     companion object {
         @Volatile
@@ -59,7 +79,7 @@ abstract class AppDatabase : RoomDatabase() {
                         context.applicationContext,
                         AppDatabase::class.java,
                         "jarvis_db"
-                    ).addMigrations(MIGRATION_4_5, MIGRATION_5_6)
+                    ).addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     if (destructiveFallback) {
                         builder.fallbackToDestructiveMigration()
                     } else {

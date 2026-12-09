@@ -58,4 +58,13 @@
     <string name="intervention_privacy_details">%1$s\n\nFinish this step yourself, then choose Resume. I will re-read the screen and continue from where you are.</string>
     <string name="intervention_resume">Resume</string>
     <string name="intervention_stop_task">Stop task</string>
+
+    <!-- Mobile control: orb controls -->
+    <string name="overlay_pause">Pause</string>
+    <string name="overlay_resume">Resume</string>
+    <string name="overlay_stop">Stop</string>
+
+    <!-- Mobile control: task history -->
+    <string name="history_screenshot">Task screenshot</string>
+    <string name="history_delete_task">Delete task</string>
 </resources>

@@ -14,6 +14,7 @@ import com.jarvisai.app.core.action.agents.SpotifyAgent
 import com.jarvisai.app.core.action.agents.WhatsAppAgent
 import com.jarvisai.app.core.action.agents.FileAgent
 import com.jarvisai.app.core.routines.RoutineEngine
+import com.jarvisai.app.core.security.TaskControl
 import com.jarvisai.app.service.JarvisAccessibilityService
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.delay
@@ -27,6 +28,7 @@ class ActionEngine @Inject constructor(
     @ApplicationContext private val context: Context,
     private val reminderDao: ReminderDao,
     private val reminderScheduler: ReminderScheduler,
+    private val taskControl: TaskControl,
     private val routineEngine: dagger.Lazy<RoutineEngine> // Lazy to avoid circular dependency if any
 ) {
 
@@ -71,10 +73,12 @@ class ActionEngine @Inject constructor(
     suspend fun execute(command: String): Boolean {
         return when (command.lowercase()) {
             "press back" -> {
+                taskControl.noteAutomatedAction()
                 JarvisAccessibilityService.instance?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
                 true
             }
             "press home" -> {
+                taskControl.noteAutomatedAction()
                 JarvisAccessibilityService.instance?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME)
                 true
             }
@@ -83,6 +87,7 @@ class ActionEngine @Inject constructor(
     }
 
     suspend fun execute(intent: IntentParsed): Boolean {
+        taskControl.noteAutomatedAction()
         return try {
             when (intent.type) {
                 ActionType.OPEN_APP -> executeOpenApp(intent.target ?: return false)

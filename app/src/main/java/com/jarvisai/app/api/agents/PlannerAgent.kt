@@ -8,11 +8,16 @@ import com.jarvisai.app.api.context.ScreenStateEngine
 import com.jarvisai.app.core.action.ActionEngine
 import com.jarvisai.app.core.skills.ExecutionTracker
 import com.jarvisai.app.core.skills.SkillManager
+import com.jarvisai.app.core.security.ActionApproval
 import com.jarvisai.app.core.security.ApprovalGate
 import com.jarvisai.app.core.security.SafetyDecision
 import com.jarvisai.app.core.security.SafetyEngine
 import com.jarvisai.app.core.security.ScreenSignal
 import com.jarvisai.app.core.security.SensitiveScreenDetector
+import com.jarvisai.app.core.security.TaskControl
+import com.jarvisai.app.core.security.TaskLimits
+import com.jarvisai.app.data.models.TaskHistoryEntity
+import com.jarvisai.app.data.repository.TaskHistoryRepository
 import com.jarvisai.app.utils.SecurePrefs
 import com.jarvisai.app.service.JarvisOverlayService
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -38,6 +43,8 @@ class PlannerAgent @Inject constructor(
     private val sensitiveScreenDetector: SensitiveScreenDetector,
     private val approvalGate: ApprovalGate,
     private val actionEngine: ActionEngine,
+    private val taskControl: TaskControl,
+    private val taskHistory: TaskHistoryRepository,
     private val gson: Gson
 ) {
 
@@ -65,26 +72,73 @@ class PlannerAgent @Inject constructor(
 
     private var isRunning = false
     private val conversationHistory = mutableListOf<com.jarvisai.app.api.Message>()
+    private val taskLimits = TaskLimits()
 
     suspend fun processIntent(userInput: String): String {
         if (isRunning) return "I'm already working on a task."
         isRunning = true
         executionTracker.startGoal(userInput)
         conversationHistory.clear()
+        taskLimits.startTask()
+        taskControl.beginTask()
+        val historyId = taskHistory.startTask(userInput)
+        var historyStatus = TaskHistoryEntity.STATUS_FAILED
+        var historyFinished = false
 
         var iteration = 0
-        val maxIterations = 15 // Safety cap
 
         try {
             if (com.jarvisai.app.service.JarvisAccessibilityService.instance == null) {
-                isRunning = false
                 return "The Accessibility Service is not active. Please enable Jarvis in your device settings."
             }
+
+            // Computer use needs a visible Stop control and border. Without
+            // the overlay permission we cannot guarantee either, so refuse to
+            // start rather than run blind.
+            if (!android.provider.Settings.canDrawOverlays(context)) {
+                return "I need the 'Display over other apps' permission to show the Stop button and border before I can control your phone."
+            }
+
+            // Bring up the orb, border, and Stop/Pause controls for the whole
+            // task, not only when an approval is needed.
+            ensureInterventionPresenter()
+            if (!approvalGate.hasPresenter()) {
+                return "I couldn't start the overlay, so I stopped. Please enable 'Display over other apps' for Jarvis and try again."
+            }
             JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.THINKING)
-            
-            while (iteration < maxIterations) {
+
+            while (true) {
                 iteration++
                 Log.d("PlannerAgent", "Iteration $iteration")
+
+                // 0. Checkpoint: a pause or stop is honoured between steps, so
+                // a gesture is never interrupted halfway.
+                if (!taskControl.checkpoint()) {
+                    historyStatus = TaskHistoryEntity.STATUS_STOPPED
+                    return handBack("Stopped at your request.", "Stopped by the user")
+                }
+                if (taskControl.consumeScreenReset()) {
+                    // The user took over. Re-read the whole screen and re-plan
+                    // instead of replaying the step from before the takeover.
+                    screenStateEngine.resetTreeSnapshot()
+                    taskLimits.noteProgress()
+                    JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.ANALYZING)
+                    JarvisOverlayService.instance?.updateStatus("Re-reading the screen...")
+                }
+                taskLimits.canStartStep()?.let { reason ->
+                    return handBack(limitMessage(reason), "Limit reached: $reason")
+                }
+                taskLimits.checkTimeout()?.let { reason ->
+                    return handBack(limitMessage(reason), "Limit reached: $reason")
+                }
+                if (JarvisOverlayService.instance == null ||
+                    !android.provider.Settings.canDrawOverlays(context)
+                ) {
+                    return handBack(
+                        "I lost the on-screen controls, so I stopped to keep the Stop button available.",
+                        "Overlay disappeared during the task"
+                    )
+                }
 
                 // 1. Observe
                 JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.ANALYZING)
@@ -112,15 +166,25 @@ class PlannerAgent @Inject constructor(
                     ))
 
                     ensureInterventionPresenter()
-                    val resume = approvalGate.requestPrivacyResume(
-                        sensitivity.reason ?: "This screen contains private information."
-                    )
+                    taskControl.beginPrivacyPause()
+                    val resume = try {
+                        approvalGate.requestPrivacyResume(
+                            sensitivity.reason ?: "This screen contains private information."
+                        )
+                    } finally {
+                        taskControl.endPrivacyPause()
+                    }
                     if (!resume) {
+                        historyStatus = TaskHistoryEntity.STATUS_STOPPED
                         executionTracker.failGoal("Stopped at a privacy pause")
                         JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.IDLE)
                         return "Stopped at a privacy pause. I did not read, capture, or change anything on that screen."
                     }
 
+                    // The user may have finished the sensitive step in the
+                    // meantime, so read the screen fresh before planning.
+                    screenStateEngine.resetTreeSnapshot()
+                    taskLimits.noteProgress()
                     JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.ANALYZING)
                     continue
                 }
@@ -142,17 +206,30 @@ class PlannerAgent @Inject constructor(
                 
                 if (nextStep == null) {
                     updateOverlay("Task stuck")
-                    skillManager.get().runSkill("communication", mapOf(
-                        "type" to "post_status",
-                        "text" to "❌ I'm stuck. Please provide more details or check your connection."
-                    ))
-                    break
+                    return handBack(
+                        "I'm stuck, so I stopped. Please give me more detail or check the connection.",
+                        "The planner returned no step"
+                    )
                 }
 
                 if (nextStep.toolName == "DONE") {
                     executionTracker.completeGoal()
                     JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.SUCCESS)
                     val finalDesc = nextStep.description ?: "Goal achieved."
+
+                    historyStatus = TaskHistoryEntity.STATUS_COMPLETED
+                    if (taskHistory.screenshotsEnabled()) {
+                        val shot = com.jarvisai.app.service.JarvisAccessibilityService
+                            .instance?.captureScreenshot()
+                        taskHistory.attachScreenshot(historyId, shot)
+                    }
+                    taskHistory.finishTask(
+                        historyId,
+                        TaskHistoryEntity.STATUS_COMPLETED,
+                        executionTracker.getCurrentState()?.steps?.size ?: 0
+                    )
+                    historyFinished = true
+
                     returnToJarvis(finalDesc)
                     return finalDesc
                 }
@@ -168,6 +245,7 @@ class PlannerAgent @Inject constructor(
 
                     is SafetyDecision.NeedsApproval -> {
                         val approval = decision.approval
+                        val packageAtDecision = screenStateEngine.state.value.currentPackage
                         JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.PAUSED)
                         JarvisOverlayService.instance?.updateStatus("Waiting for your approval...")
                         skillManager.get().runSkill("communication", mapOf(
@@ -176,30 +254,83 @@ class PlannerAgent @Inject constructor(
                         ))
 
                         ensureInterventionPresenter()
-                        when (val answer = approvalGate.requestApproval(approval)) {
-                            ApprovalGate.Decision.Approved -> Unit
+                        val notificationPresenter = if (!approvalGate.hasPresenter()) {
+                            com.jarvisai.app.notifications.NotificationApprovalPresenter(
+                                context,
+                                approvalGate
+                            )
+                                .takeIf { it.canPresent() }
+                                ?.also { approvalGate.registerPresenter(it) }
+                        } else {
+                            null
+                        }
+                        if (!approvalGate.hasPresenter()) {
+                            executionTracker.failGoal("No approval surface available")
+                            JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.ERROR)
+                            return "I couldn't show the approval card or a notification, so I stopped. Nothing was sent or changed."
+                        }
 
-                            is ApprovalGate.Decision.Edited -> {
-                                val key = approval.editableParamKey
-                                if (key == null) {
-                                    executionTracker.failGoal("Approved edit could not be applied")
-                                    JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.ERROR)
-                                    return "I stopped because the approved edit could not be applied. Nothing was sent or changed."
+                        try {
+                            taskControl.beginApprovalWait()
+                            when (val answer = requestApprovalWithFallback(approval)) {
+                                ApprovalGate.Decision.Approved -> Unit
+
+                                is ApprovalGate.Decision.Edited -> {
+                                    val key = approval.editableParamKey
+                                    if (key == null) {
+                                        executionTracker.failGoal("Approved edit could not be applied")
+                                        JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.ERROR)
+                                        return "I stopped because the approved edit could not be applied. Nothing was sent or changed."
+                                    }
+                                    params[key] = answer.text
                                 }
-                                params[key] = answer.text
-                            }
 
-                            ApprovalGate.Decision.Cancelled -> {
-                                executionTracker.failGoal("Approval cancelled by the user")
-                                JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.IDLE)
-                                return "Stopped at your request. Nothing was sent or changed."
-                            }
+                                ApprovalGate.Decision.Cancelled -> {
+                                    historyStatus = TaskHistoryEntity.STATUS_STOPPED
+                                    executionTracker.failGoal("Approval cancelled by the user")
+                                    JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.IDLE)
+                                    return "Stopped at your request. Nothing was sent or changed."
+                                }
 
-                            ApprovalGate.Decision.Unavailable -> {
-                                executionTracker.failGoal("Approval card unavailable")
-                                JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.ERROR)
-                                return "I couldn't show the approval card, so I stopped. Nothing was sent or changed. Check that the overlay permission is enabled."
+                                ApprovalGate.Decision.Unavailable -> {
+                                    if (taskControl.isStopRequested()) {
+                                        historyStatus = TaskHistoryEntity.STATUS_STOPPED
+                                        return "Stopped at your request. Nothing was sent or changed."
+                                    }
+                                    executionTracker.failGoal("Approval card unavailable")
+                                    JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.ERROR)
+                                    return "I couldn't show the approval card, so I stopped. Nothing was sent or changed. Check that the overlay permission is enabled."
+                                }
                             }
+                        } finally {
+                            taskControl.endApprovalWait()
+                            notificationPresenter?.let { approvalGate.unregisterPresenter(it) }
+                        }
+
+                        // The approval itself and its window transition are
+                        // ours; give them the same grace as an automated action
+                        // before judging any later touch or app switch.
+                        taskControl.noteAutomatedAction()
+
+                        // The screen may have changed while the card was open.
+                        // Never act on the stale observation: re-plan instead.
+                        if (!taskControl.checkpoint()) {
+                            historyStatus = TaskHistoryEntity.STATUS_STOPPED
+                            return handBack("Stopped at your request.", "Stopped after approval")
+                        }
+                        if (taskControl.consumeScreenReset()) {
+                            screenStateEngine.resetTreeSnapshot()
+                            continue
+                        }
+                        taskLimits.noteProgress()
+                        val packageNow = screenStateEngine.state.value.currentPackage
+                        if (packageNow != packageAtDecision) {
+                            screenStateEngine.resetTreeSnapshot()
+                            skillManager.get().runSkill("communication", mapOf(
+                                "type" to "post_status",
+                                "text" to "↩️ The screen changed, re-checking before acting."
+                            ))
+                            continue
                         }
                     }
                 }
@@ -207,9 +338,13 @@ class PlannerAgent @Inject constructor(
                 // 4. Act
                 if (nextStep.toolName.isNullOrBlank()) {
                     Log.w("PlannerAgent", "Received step with missing toolName")
-                    break
+                    return handBack("I stopped because my next step was malformed.", "Missing tool name")
                 }
-                
+                if (!taskControl.checkpoint()) {
+                    historyStatus = TaskHistoryEntity.STATUS_STOPPED
+                    return handBack("Stopped at your request.", "Stopped before acting")
+                }
+
                 JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.EXECUTING)
                 executionTracker.addStep(nextStep.description, nextStep.toolName)
                 
@@ -220,8 +355,16 @@ class PlannerAgent @Inject constructor(
                 ))
 
                 val tool = nextStep.toolName
+                // Anything the skill launches (app switches, dialogs) is ours,
+                // not a human takeover.
+                taskControl.noteAutomatedAction()
                 val result = skillManager.get().runSkill(tool, params)
                 executionTracker.updateLastStep(result)
+
+                val limit = taskLimits.recordStep(actionSignature(tool, params), result.success)
+                if (limit != null) {
+                    return handBack(limitMessage(limit), "Failure limit reached")
+                }
 
                 // Add to history for the next iteration, including any approved edit.
                 conversationHistory.add(com.jarvisai.app.api.Message(
@@ -239,7 +382,6 @@ class PlannerAgent @Inject constructor(
                     ))
                     JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.ANALYZING)
                     delay(1000)
-                    actionEngine.execute("press back")
                 } else {
                     // Update the status to show success
                     skillManager.get().runSkill("communication", mapOf(
@@ -251,17 +393,78 @@ class PlannerAgent @Inject constructor(
                 delay(800)
             }
         } catch (e: Exception) {
+            executionTracker.failGoal("Execution error: ${e.message}")
             JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.ERROR)
             return "Execution Error: ${e.message}"
         } finally {
             isRunning = false
+            taskControl.finishTask()
+            if (!historyFinished) {
+                taskHistory.finishTask(
+                    historyId,
+                    historyStatus,
+                    executionTracker.getCurrentState()?.steps?.size ?: 0
+                )
+            }
         }
 
         return "Task finished."
     }
 
+    private fun actionSignature(tool: String, params: Map<String, Any>): String =
+        tool + "|" + params.entries.sortedBy { it.key }
+            .joinToString("&") { "${it.key}=${it.value}" }
+
+    private fun limitMessage(reason: TaskLimits.StopReason): String = when (reason) {
+        TaskLimits.StopReason.STEP_LIMIT ->
+            "I stopped after 15 steps because the task was not finishing."
+        TaskLimits.StopReason.RETRIES_EXHAUSTED ->
+            "I stopped because the same action failed three times. Nothing else was changed."
+        TaskLimits.StopReason.NO_PROGRESS ->
+            "I stopped because the screen did not change for two minutes."
+    }
+
+    /**
+     * Hands control back to the user with a reason, and makes sure the overlay
+     * stops showing a running task.
+     */
+    private suspend fun handBack(message: String, logReason: String): String {
+        executionTracker.failGoal(logReason)
+        skillManager.get().runSkill("communication", mapOf(
+            "type" to "post_status",
+            "text" to "⏹ $message"
+        ))
+        JarvisOverlayService.instance?.updateStatus("Stopped")
+        JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.IDLE)
+        return message
+    }
+
     private fun updateOverlay(msg: String) {
         JarvisOverlayService.instance?.updateStatus(msg)
+    }
+
+    /**
+     * The overlay card is always tried first. If it is registered but cannot
+     * be displayed (for example the window is rejected), the gate resolves as
+     * Unavailable; in that case post the high-priority notification fallback
+     * once. If that is blocked too, the caller stops the task.
+     */
+    private suspend fun requestApprovalWithFallback(approval: ActionApproval): ApprovalGate.Decision {
+        val first = approvalGate.requestApproval(approval)
+        if (first != ApprovalGate.Decision.Unavailable) return first
+        if (taskControl.isStopRequested()) return first
+
+        val presenter = com.jarvisai.app.notifications.NotificationApprovalPresenter(
+            context,
+            approvalGate
+        )
+        if (!presenter.canPresent()) return first
+        approvalGate.registerPresenter(presenter)
+        return try {
+            approvalGate.requestApproval(approval)
+        } finally {
+            approvalGate.unregisterPresenter(presenter)
+        }
     }
 
     /**
@@ -271,6 +474,13 @@ class PlannerAgent @Inject constructor(
      */
     private suspend fun ensureInterventionPresenter() {
         if (approvalGate.hasPresenter()) return
+
+        // The overlay service registers itself once in onCreate. If the
+        // notification fallback replaced it, prefer the running overlay again
+        // on the next approval; it will fall back again if it cannot display.
+        JarvisOverlayService.instance?.let { approvalGate.registerPresenter(it) }
+        if (approvalGate.hasPresenter()) return
+
         if (!android.provider.Settings.canDrawOverlays(context)) return
 
         try {
@@ -283,7 +493,7 @@ class PlannerAgent @Inject constructor(
             return
         }
 
-        withTimeoutOrNull(1500) {
+        withTimeoutOrNull(3000) {
             while (!approvalGate.hasPresenter()) {
                 delay(50)
             }

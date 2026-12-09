@@ -1,7 +1,7 @@
 # Mobile Control Behaviour
 
 Status: agreed product behaviour for the Android computer-use agent.
-Last updated: 2026-12-06.
+Last updated: 2026-12-09.
 Applies to: Android app (`app/`), backend agent loop, accessibility service, overlay service.
 
 This document is the source of truth for how Jarvis should control an Android
@@ -162,10 +162,10 @@ Rules:
 - If the overlay cannot be displayed (for example, over a secure system
   screen), fall back to a high-priority notification with the same choices.
 
-> **Implementation status (2026-12-06):** the overlay card is built. If it
-> cannot be shown — overlay permission missing, service unavailable, or the
-> system refuses the window — the task stops and says so. It does **not**
-> auto-approve. The notification fallback is still to be built.
+> **Implementation status (2026-12-09):** the overlay card is built. If it
+> cannot be shown, a high-priority notification with Approve / Edit / Cancel is
+> posted instead. If notifications are also unavailable, the task stops and says
+> so. It does **not** auto-approve.
 
 ### Hard safety rules
 
@@ -369,13 +369,19 @@ frozen border.
 Each task records:
 
 - the original goal,
-- each step with a timestamp, action type, and result,
-- the final outcome,
-- an optional screenshot per step, only if the user enabled screenshots.
+- the final outcome and step count,
+- timestamps,
+- an optional screenshot of the completed screen, only if the user enabled
+  screenshots and the screen is not sensitive.
 
 Retention: 7 days, then automatic deletion. The user can clear everything or
 delete one task. History is never uploaded or synced. Sensitive-screen steps
 are excluded entirely.
+
+> **Implementation note (2026-12-09):** per-step text is not stored yet. Step
+> descriptions can contain message bodies, so v1 stores a step count instead.
+> Screenshot capture happens once at completion and is skipped on sensitive
+> screens.
 
 The history exists to answer "what did Jarvis actually do?" and to debug failed
 tasks without guessing.
@@ -441,17 +447,17 @@ This is an honest gap list so future work does not assume something exists.
 | Capability | Today | Needed |
 |---|---|---|
 | Accessibility read/click/type/scroll/back/home | Exists in `JarvisAccessibilityService` | Harden selectors and verification |
-| Observe → think → act loop, 15-step cap | Exists in `PlannerAgent` | Align retries, progress timeout, hand-back message |
+| Observe → think → act loop, 15-step cap | Exists in `PlannerAgent`; `TaskLimits` enforces 15 steps, 2 retries per action, and 2 minutes without progress, then hands back | Tune limits from real-device runs |
 | Screenshot / vision fallback | `ScreenCaptureService` and `LocalVisionEngine` exist; the accessibility screenshot path is blocked on sensitive screens | Verify integration and tree-first policy |
 | Per-app shortcuts | WhatsApp, Instagram, Email, Calendar, Settings, Spotify agents | Keep as fast paths; fall back to generic loop |
-| Floating orb, status, timeline, swipe trail | Exists in `JarvisOverlayService` | Add Pause/Stop/Resume controls |
+| Floating orb, status, timeline, swipe trail | Exists in `JarvisOverlayService`, with Pause / Resume / Stop controls shown while a task runs | Add the animated glow and reduced-motion handling |
 | Glowing screen border | A basic execution border exists and takes orb state colours | Animated glow, reduced-motion handling, system-bar avoidance |
 | Action cursor with pre-action preview and ripple | Partial (`ExecutionVisualizerView` has tap and trail drawing) | Add target preview before acting and a typing caret |
 | Logo bubble with questions and approvals | Status bubble exists; approval/privacy card is built | Add the Jarvis logo, expand/collapse, and question answers |
-| Approval gates | Built: `SafetyEngine` classifies actions and `ApprovalGate` suspends for one-time Approve / Edit / Cancel. Click classification is keyword-based | Add per-app selector precision and the notification fallback |
+| Approval gates | Built: `SafetyEngine` classifies actions and `ApprovalGate` suspends for one-time Approve / Edit / Cancel. Overlay card first, notification fallback second, stop if neither is available | Add per-app selector precision |
 | Sensitive-screen detection and privacy pause | Built: `SensitiveScreenDetector` pauses on bank/payment/password-manager packages, password fields, PIN/OTP/card prompts. Screenshots, taps, swipes, and typing are refused while sensitive | Expand the package list and keep it current |
-| Human takeover detection | Only the privacy pause is implemented | Add human tap/scroll and app-switch detection, Pause/Resume/Stop in the orb |
-| Local task history with retention | Partial (`ExecutionTracker`) | Add Room storage, 7-day cleanup, UI, clear |
+| Human takeover detection | Built with practical signals: unowned tap/scroll, app switch, screen-off, and the overlay Pause button. Resume re-reads the whole screen and re-plans; Stop is always on the orb | Improve detection where Android exposes more signals |
+| Local task history with retention | Built: Room storage, opt-in screenshots, 7-day cleanup, per-task delete, clear-all, and a history screen in Settings | Store per-step detail without persisting sensitive content |
 | Voice rules | Voice toggle exists | Speak only for questions, approvals, blockers, important messages |
 
 ### What the approval gate currently covers
@@ -477,15 +483,30 @@ This is an honest gap list so future work does not assume something exists.
 The gate is deliberately conservative. A false card is better than a message
 or payment the user did not approve.
 
-### Known limits (2026-12-06)
+### Known limits (2026-12-09)
 
-- The screen is not re-read after the card closes. A selector click fails
-  safely if its target disappeared, but the approved action is what runs. The
-  planned re-check before acting is still to be built.
-- If the overlay card cannot be displayed, the task stops. The notification
-  fallback is not built.
-- Human-takeover detection and local task history are not built yet; see the
-  capability table above.
+- Takeover detection uses practical signals only. Android does not report every
+  touch while another app is in front, so a human touch that produces no
+  accessibility event is not detected. A false pause is preferred.
+- The screen is re-read after an approval only when the foreground app changed
+  or the user paused the task; otherwise the approved action runs after a
+  checkpoint. The accessibility layer still fails safely if a selector is gone.
+- The notification fallback cannot edit text inline on every OEM. If the edit
+  action is unavailable, Approve and Cancel still work. If notifications are
+  blocked, the task stops rather than waiting forever.
+- If the overlay card is registered but fails to appear (for example the system
+  rejects the window), Jarvis posts the notification fallback once for that
+  action. The next approval tries the overlay card again and falls back again
+  if needed. If the notification cannot be posted either, the task stops and
+  says so.
+- A task now requires the overlay permission so the Stop button and border are
+  always available. Without it, Jarvis refuses to start.
+- History stores the goal, outcome, timestamps, and step count. Per-step text is
+  deliberately not stored yet, so screen content cannot leak into the database.
+  Screenshots are opt-in, stored once per completed task, and skipped on
+  sensitive screens.
+- Starting a second task while one is running returns "already working"; the
+  replace/wait prompt from the spec is not built.
 - Taps issued inside an allowed skill's own code (for example Spotify's
   fallback taps) are not label-classified. Sensitive-screen blocking still
   applies to them.

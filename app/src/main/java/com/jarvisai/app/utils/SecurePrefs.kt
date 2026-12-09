@@ -86,6 +86,18 @@ object SecurePrefs {
     fun isVoiceIntelligenceEnabled(context: Context): Boolean =
         get(context).getBoolean(KEY_VOICE_INTEL, false)
 
+    fun saveTaskHistoryEnabled(context: Context, enabled: Boolean) =
+        get(context).edit().putBoolean(KEY_TASK_HISTORY, enabled).apply()
+
+    fun isTaskHistoryEnabled(context: Context): Boolean =
+        get(context).getBoolean(KEY_TASK_HISTORY, true)
+
+    fun saveTaskHistoryScreenshotsEnabled(context: Context, enabled: Boolean) =
+        get(context).edit().putBoolean(KEY_TASK_HISTORY_SCREENSHOTS, enabled).apply()
+
+    fun isTaskHistoryScreenshotsEnabled(context: Context): Boolean =
+        get(context).getBoolean(KEY_TASK_HISTORY_SCREENSHOTS, false)
+
     fun saveSelectedModel(context: Context, model: String) =
         get(context).edit().putString(KEY_MODEL, model).apply()
 
@@ -130,6 +142,8 @@ object SecurePrefs {
     private const val KEY_FIRST_LAUNCH   = "first_launch"
     private const val KEY_PICOVOICE      = "picovoice_key"
     private const val KEY_VOICE_INTEL    = "voice_intel_enabled"
+    private const val KEY_TASK_HISTORY   = "task_history_enabled"
+    private const val KEY_TASK_HISTORY_SCREENSHOTS = "task_history_screenshots_enabled"
     private const val KEY_MODEL          = "selected_model"
     private const val KEY_BASE_URL       = "base_url"
     private const val KEY_VISION_API_KEY = "vision_api_key"

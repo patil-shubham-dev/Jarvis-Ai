@@ -9,11 +9,13 @@ import android.text.TextWatcher
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.jarvisai.app.R
 import com.jarvisai.app.api.ModelDetector
+import com.jarvisai.app.data.repository.TaskHistoryRepository
 import com.jarvisai.app.databinding.ActivitySettingsBinding
 import com.jarvisai.app.databinding.ItemSettingsToggleBinding
 import com.jarvisai.app.utils.SecurePrefs
@@ -35,11 +37,15 @@ class SettingsActivity : AppCompatActivity() {
 
     @Inject lateinit var okHttpClient: OkHttpClient
 
+    @Inject lateinit var taskHistory: TaskHistoryRepository
+
     private lateinit var binding: ActivitySettingsBinding
     private lateinit var rowOverlay: ItemSettingsToggleBinding
     private lateinit var rowAccessibility: ItemSettingsToggleBinding
     private lateinit var rowTts: ItemSettingsToggleBinding
     private lateinit var rowBiometric: ItemSettingsToggleBinding
+    private lateinit var rowTaskHistory: ItemSettingsToggleBinding
+    private lateinit var rowHistoryScreenshots: ItemSettingsToggleBinding
 
     private var isInternalUpdate = false
     private var detectedProvider: ModelDetector.ProviderInfo? = null
@@ -58,12 +64,15 @@ class SettingsActivity : AppCompatActivity() {
         rowAccessibility = binding.rowAccessibility
         rowTts = binding.rowTts
         rowBiometric = binding.rowBiometric
+        rowTaskHistory = binding.rowTaskHistory
+        rowHistoryScreenshots = binding.rowHistoryScreenshots
 
         setupToolbar()
         setupRowLabels()
         setupApiKeyAutoDetect()
         setupConfigActions()
         setupToggles()
+        setupHistoryActions()
         loadSavedValues()
     }
 
@@ -100,6 +109,18 @@ class SettingsActivity : AppCompatActivity() {
             imgIcon.setImageResource(R.drawable.ic_fingerprint)
             textLabel.text = "Biometric Lock"
             textSublabel.text = "Secure Jarvis access"
+            textSublabel.visibility = View.VISIBLE
+        }
+        rowTaskHistory.apply {
+            imgIcon.setImageResource(R.drawable.ic_notification)
+            textLabel.text = "Save Task History"
+            textSublabel.text = "Local only, deleted after 7 days"
+            textSublabel.visibility = View.VISIBLE
+        }
+        rowHistoryScreenshots.apply {
+            imgIcon.setImageResource(R.drawable.ic_chat_bubble)
+            textLabel.text = "Screenshots in History"
+            textSublabel.text = "Optional, skipped on sensitive screens"
             textSublabel.visibility = View.VISIBLE
         }
     }
@@ -352,6 +373,9 @@ class SettingsActivity : AppCompatActivity() {
         rowBiometric.switchToggle.isChecked = SecurePrefs.isBiometricEnabled(this)
         rowOverlay.switchToggle.isChecked = SecurePrefs.isOverlayEnabled(this) && Settings.canDrawOverlays(this)
         rowAccessibility.switchToggle.isChecked = isAccessibilityEnabled()
+        rowTaskHistory.switchToggle.isChecked = SecurePrefs.isTaskHistoryEnabled(this)
+        rowHistoryScreenshots.switchToggle.isChecked = SecurePrefs.isTaskHistoryScreenshotsEnabled(this)
+        rowHistoryScreenshots.switchToggle.isEnabled = rowTaskHistory.switchToggle.isChecked
         isInternalUpdate = false
     }
 
@@ -377,6 +401,33 @@ class SettingsActivity : AppCompatActivity() {
         }
         rowBiometric.switchToggle.setOnCheckedChangeListener { _, checked ->
             if (!isInternalUpdate) SecurePrefs.saveBiometricEnabled(this, checked)
+        }
+        rowTaskHistory.switchToggle.setOnCheckedChangeListener { _, checked ->
+            if (isInternalUpdate) return@setOnCheckedChangeListener
+            SecurePrefs.saveTaskHistoryEnabled(this, checked)
+            rowHistoryScreenshots.switchToggle.isEnabled = checked
+        }
+        rowHistoryScreenshots.switchToggle.setOnCheckedChangeListener { _, checked ->
+            if (!isInternalUpdate) SecurePrefs.saveTaskHistoryScreenshotsEnabled(this, checked)
+        }
+    }
+
+    private fun setupHistoryActions() {
+        binding.btnViewHistory.setOnClickListener {
+            startActivity(Intent(this, TaskHistoryActivity::class.java))
+        }
+        binding.btnClearHistory.setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle("Clear all task history?")
+                .setMessage("Every saved task and screenshot will be deleted. This cannot be undone.")
+                .setPositiveButton("Clear all") { _, _ ->
+                    lifecycleScope.launch {
+                        taskHistory.clearAll()
+                        showToast("Task history cleared")
+                    }
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
         }
     }
 

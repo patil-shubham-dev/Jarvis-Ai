@@ -74,4 +74,8 @@ object AppModule {
 
     @Provides
     fun provideHabitDao(db: AppDatabase): com.jarvisai.app.data.local.dao.HabitDao = db.habitDao()
+
+    @Provides
+    fun provideTaskHistoryDao(db: AppDatabase): com.jarvisai.app.data.local.dao.TaskHistoryDao =
+        db.taskHistoryDao()
 }

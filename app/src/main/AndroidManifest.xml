@@ -74,6 +74,12 @@
             android:exported="false"
             android:parentActivityName=".ui.activities.MainActivity" />
 
+        <!-- ── Task History Activity ── -->
+        <activity
+            android:name=".ui.activities.TaskHistoryActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.activities.SettingsActivity" />
+
         <!-- ── Overlay Service ── -->
         <service
             android:name=".service.JarvisOverlayService"
@@ -112,6 +118,11 @@
         <!-- ── Boot Receiver ── -->
         <receiver
             android:name=".notifications.ReminderReceiver"
+            android:exported="false" />
+
+        <!-- One-time approval actions from the fallback notification -->
+        <receiver
+            android:name=".receiver.ApprovalActionReceiver"
             android:exported="false" />
 
         <receiver

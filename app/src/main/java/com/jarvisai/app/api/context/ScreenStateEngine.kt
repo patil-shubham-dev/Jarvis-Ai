@@ -60,6 +60,14 @@ class ScreenStateEngine @Inject constructor() {
 
     private var previousTreeSnapshot: Map<String, NodeSummary> = emptyMap()
 
+    /**
+     * Forces the next diff to include the whole screen. Used after a pause or
+     * takeover so the model re-reads the current state instead of a delta.
+     */
+    fun resetTreeSnapshot() {
+        previousTreeSnapshot = emptyMap()
+    }
+
     fun updateState(
         packageName: String? = null,
         activityName: String? = null,

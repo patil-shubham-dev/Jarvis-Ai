@@ -3,10 +3,14 @@ package com.jarvisai.app.service
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.accessibilityservice.GestureDescription
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Path
 import android.graphics.Rect
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -15,6 +19,7 @@ import com.jarvisai.app.api.vision.LocalVisionEngine
 import com.jarvisai.app.api.context.ScreenStateEngine
 import com.jarvisai.app.core.security.ScreenSignal
 import com.jarvisai.app.core.security.SensitiveScreenDetector
+import com.jarvisai.app.core.security.TaskControl
 import com.jarvisai.app.core.skills.SkillManager
 import com.jarvisai.app.ui.activities.MainActivity
 import dagger.hilt.android.AndroidEntryPoint
@@ -46,13 +51,27 @@ class JarvisAccessibilityService : AccessibilityService(), com.jarvisai.app.core
     lateinit var sensitiveScreenDetector: SensitiveScreenDetector
 
     @Inject
+    lateinit var taskControl: TaskControl
+
+    @Inject
     lateinit var habitRepository: com.jarvisai.app.data.repository.HabitRepository
 
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private lateinit var mainExecutor: Executor
 
+    private var screenReceiverRegistered = false
+    private val screenStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_SCREEN_OFF) {
+                taskControl.requestPause("The screen turned off")
+            }
+        }
+    }
+
     companion object {
         private const val TAG = "JarvisAccessibility"
+        private const val AUTOMATED_EVENT_WINDOW_MS = 1_500L
+        private const val AUTOMATED_APP_SWITCH_WINDOW_MS = 6_000L
         private val lock = Any()
         @Volatile
         var instance: JarvisAccessibilityService? = null
@@ -83,6 +102,18 @@ class JarvisAccessibilityService : AccessibilityService(), com.jarvisai.app.core
         serviceInfo = info
         
         skillManager.initialize(this)
+
+        try {
+            androidx.core.content.ContextCompat.registerReceiver(
+                this,
+                screenStateReceiver,
+                IntentFilter(Intent.ACTION_SCREEN_OFF),
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            screenReceiverRegistered = true
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not register screen-state receiver", e)
+        }
     }
 
     private fun showForegroundNotification() {
@@ -103,12 +134,35 @@ class JarvisAccessibilityService : AccessibilityService(), com.jarvisai.app.core
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        val pkg = event.packageName?.toString().orEmpty()
+
+        // Jarvis's own overlay windows (orb, border, approval card, timeline)
+        // change the active window. While a task runs they must not be mistaken
+        // for a foreground app switch, or approving a card would make the
+        // planner re-read a "new" app and lose the package comparison. Real
+        // Jarvis activities still update the tracked package.
+        if (pkg == packageName &&
+            taskControl.isTaskRunning() &&
+            !event.className?.toString().orEmpty().contains("Activity")
+        ) {
+            return
+        }
+
         when (event.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
-                val pkg = event.packageName?.toString() ?: ""
-                contextEngine.updateForegroundApp(pkg)
-                screenStateEngine.updateState(packageName = pkg)
-                
+                val previousPackage = screenStateEngine.state.value.currentPackage
+                // Keyboard and transient system windows are not the app the
+                // task is working in. Keep the real app package so privacy
+                // checks and the post-approval package comparison stay valid.
+                if (isTransientWindow(pkg)) {
+                    screenStateEngine.updateState()
+                } else {
+                    contextEngine.updateForegroundApp(pkg)
+                    screenStateEngine.updateState(packageName = pkg)
+                }
+
+                handleForegroundChange(previousPackage, pkg)
+
                 // Track habit
                 serviceScope.launch {
                     habitRepository.logAppUsage(pkg)
@@ -124,13 +178,71 @@ class JarvisAccessibilityService : AccessibilityService(), com.jarvisai.app.core
                 checkProactiveTriggers(pkg)
             }
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED, 
-            AccessibilityEvent.TYPE_VIEW_FOCUSED,
-            AccessibilityEvent.TYPE_VIEW_CLICKED -> {
+            AccessibilityEvent.TYPE_VIEW_FOCUSED -> {
                 // We don't have a markDirty but updateState triggers a flow update
                 screenStateEngine.updateState()
             }
+            AccessibilityEvent.TYPE_VIEW_CLICKED -> {
+                screenStateEngine.updateState()
+                handleHumanInteraction(pkg, "You touched the screen")
+            }
+            AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
+                screenStateEngine.updateState()
+                handleHumanInteraction(pkg, "You scrolled the screen")
+            }
         }
     }
+
+    // ══════════════ HUMAN TAKEOVER ══════════════
+
+    /**
+     * Practical takeover detection, not perfect touch interception. Android
+     * does not report every touch while another app is in front. We pause when
+     * a click or scroll was not produced by Jarvis, when the user switches to a
+     * different app, and when a system screen takes over.
+     */
+    private fun handleHumanInteraction(packageName: String, reason: String) {
+        if (!taskControl.isTaskRunning()) return
+        if (packageName.isBlank() || packageName == this.packageName) return
+        if (packageName.contains("inputmethod") || packageName.contains("keyboard")) return
+        val sinceJarvis = SystemClock.elapsedRealtime() - taskControl.lastAutomatedActionAt
+        if (sinceJarvis < AUTOMATED_EVENT_WINDOW_MS) return
+        taskControl.requestUserPause(reason)
+    }
+
+    private fun handleForegroundChange(previousPackage: String, currentPackage: String) {
+        if (!taskControl.isTaskRunning()) return
+        if (previousPackage.isBlank() || currentPackage.isBlank()) return
+        if (currentPackage == previousPackage) return
+        if (currentPackage == this.packageName) return
+        if (currentPackage.contains("inputmethod") || currentPackage.contains("keyboard")) return
+
+        val sinceJarvis = SystemClock.elapsedRealtime() - taskControl.lastAutomatedActionAt
+
+        // Ignore the system window that appears while Jarvis is finishing its
+        // own action (for example the shade collapsing after an approval).
+        if (isSystemAttention(currentPackage)) {
+            if (sinceJarvis > AUTOMATED_EVENT_WINDOW_MS) {
+                taskControl.requestUserPause("A system screen took over")
+            }
+            return
+        }
+
+        if (sinceJarvis > AUTOMATED_APP_SWITCH_WINDOW_MS) {
+            taskControl.requestUserPause("You switched apps")
+        }
+    }
+
+    private fun isSystemAttention(packageName: String): Boolean =
+        packageName == "com.android.systemui" ||
+            packageName.startsWith("com.android.permissioncontroller") ||
+            packageName.startsWith("com.google.android.permissioncontroller") ||
+            packageName.contains("incallui")
+
+    private fun isTransientWindow(packageName: String): Boolean =
+        packageName.contains("inputmethod") ||
+            packageName.contains("keyboard") ||
+            isSystemAttention(packageName)
 
     // ══════════════ PRIVACY ENFORCEMENT ══════════════
 
@@ -170,6 +282,7 @@ class JarvisAccessibilityService : AccessibilityService(), com.jarvisai.app.core
      * Hybrid Click Engine: Tries node-based click first, then falls back to OCR/Visual Tap.
      */
     override suspend fun performHybridClick(query: String): Boolean {
+        taskControl.noteAutomatedAction()
         Log.d(TAG, "Hybrid Click Attempt: $query")
         
         // 1. Try standard Accessibility Node click
@@ -241,6 +354,7 @@ class JarvisAccessibilityService : AccessibilityService(), com.jarvisai.app.core
      */
     suspend fun typeTextHumanLike(node: AccessibilityNodeInfo, text: String): Boolean {
         if (node.isPassword || blockOnSensitiveScreen("Typing")) return false
+        taskControl.noteAutomatedAction()
         val arguments = Bundle()
         val currentText = StringBuilder()
         
@@ -259,6 +373,7 @@ class JarvisAccessibilityService : AccessibilityService(), com.jarvisai.app.core
      * Smooth scrolling by interpolating steps
      */
     suspend fun performSmoothSwipe(startX: Float, startY: Float, endX: Float, endY: Float, duration: Long = 600): Boolean {
+        taskControl.noteAutomatedAction()
         val path = Path()
         path.moveTo(startX, startY)
         
@@ -299,6 +414,14 @@ class JarvisAccessibilityService : AccessibilityService(), com.jarvisai.app.core
 
     override fun onDestroy() {
         serviceScope.cancel()
+        if (screenReceiverRegistered) {
+            try {
+                unregisterReceiver(screenStateReceiver)
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not unregister screen-state receiver", e)
+            }
+            screenReceiverRegistered = false
+        }
         synchronized(lock) { instance = null }
         super.onDestroy()
     }
@@ -320,6 +443,7 @@ class JarvisAccessibilityService : AccessibilityService(), com.jarvisai.app.core
 
     override fun performActionClick(query: String): Boolean {
         if (blockOnSensitiveScreen("Click '$query'")) return false
+        taskControl.noteAutomatedAction()
         val node = findNode(query) ?: return false
         var target = node
         while (target != null && !target.isClickable) {
@@ -334,6 +458,7 @@ class JarvisAccessibilityService : AccessibilityService(), com.jarvisai.app.core
             return false
         }
         if (blockOnSensitiveScreen("Typing")) return false
+        taskControl.noteAutomatedAction()
         val arguments = Bundle()
         arguments.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
         return node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)
@@ -385,6 +510,7 @@ class JarvisAccessibilityService : AccessibilityService(), com.jarvisai.app.core
 
     override fun performTap(x: Float, y: Float): Boolean {
         if (blockOnSensitiveScreen("Tap")) return false
+        taskControl.noteAutomatedAction()
         Log.d(TAG, "Performing tap at ($x, $y)")
         val path = Path()
         path.moveTo(x, y)
@@ -398,6 +524,7 @@ class JarvisAccessibilityService : AccessibilityService(), com.jarvisai.app.core
 
     override fun performSwipe(startX: Float, startY: Float, endX: Float, endY: Float, duration: Long): Boolean {
         if (blockOnSensitiveScreen("Swipe")) return false
+        taskControl.noteAutomatedAction()
         val path = Path()
         path.moveTo(startX, startY)
         path.lineTo(endX, endY)

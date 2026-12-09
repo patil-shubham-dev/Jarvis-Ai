@@ -20,6 +20,7 @@ import android.view.animation.AnimationSet
 import com.jarvisai.app.R
 import com.jarvisai.app.core.security.ActionApproval
 import com.jarvisai.app.core.security.ApprovalGate
+import com.jarvisai.app.core.security.TaskControl
 import com.jarvisai.app.notifications.JarvisNotificationManager
 import com.jarvisai.app.ui.activities.MainActivity
 import kotlinx.coroutines.*
@@ -38,6 +39,9 @@ class JarvisOverlayService : Service(), ApprovalGate.Presenter {
 
     @Inject
     lateinit var approvalGate: ApprovalGate
+
+    @Inject
+    lateinit var taskControl: TaskControl
 
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
@@ -73,6 +77,7 @@ class JarvisOverlayService : Service(), ApprovalGate.Presenter {
         // Overlay is hidden by default now
         skillManager.setOverlay(this)
         approvalGate.registerPresenter(this)
+        observeTaskControl()
     }
 
     private var hideRunnable: Runnable? = null
@@ -142,9 +147,71 @@ class JarvisOverlayService : Service(), ApprovalGate.Presenter {
 
         try {
             windowManager?.addView(overlayView, params)
+            bindOverlayControls(overlayView!!)
             resetAutoHideTimer()
         } catch (e: Exception) {
             overlayView = null
+        }
+    }
+
+    private fun observeTaskControl() {
+        serviceScope.launch {
+            taskControl.state.collect { state ->
+                renderTaskState(state)
+            }
+        }
+    }
+
+    private fun renderTaskState(state: TaskControl.State) {
+        if (state != TaskControl.State.IDLE && overlayView == null) {
+            showOverlay()
+        }
+        val root = overlayView ?: return
+        val controls = root.findViewById<View>(R.id.overlay_controls) ?: return
+        val pause = root.findViewById<View>(R.id.control_pause)
+        val resume = root.findViewById<View>(R.id.control_resume)
+        val stop = root.findViewById<View>(R.id.control_stop)
+
+        when (state) {
+            TaskControl.State.IDLE -> {
+                isTaskRunning = false
+                controls.visibility = View.GONE
+            }
+            TaskControl.State.RUNNING -> {
+                isTaskRunning = true
+                controls.visibility = View.VISIBLE
+                pause.visibility = View.VISIBLE
+                resume.visibility = View.GONE
+                stop.visibility = View.VISIBLE
+            }
+            TaskControl.State.PAUSED -> {
+                isTaskRunning = true
+                controls.visibility = View.VISIBLE
+                pause.visibility = View.GONE
+                resume.visibility = View.VISIBLE
+                stop.visibility = View.VISIBLE
+                setOrbState(OrbState.PAUSED)
+                updateStatus(taskControl.pauseReason.value ?: "Paused")
+            }
+        }
+        resetAutoHideTimer()
+    }
+
+    private fun bindOverlayControls(root: View) {
+        root.findViewById<View>(R.id.control_pause).setOnClickListener {
+            taskControl.requestPause("Paused by you")
+        }
+        root.findViewById<View>(R.id.control_resume).setOnClickListener {
+            if (taskControl.resumeTask()) {
+                updateStatus("Continuing...")
+                setOrbState(OrbState.ANALYZING)
+            }
+        }
+        root.findViewById<View>(R.id.control_stop).setOnClickListener {
+            taskControl.requestStop()
+            approvalGate.cancelPending()
+            updateStatus("Stopped")
+            setOrbState(OrbState.IDLE)
         }
     }
 
