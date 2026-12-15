@@ -446,10 +446,10 @@ class JarvisAccessibilityService : AccessibilityService(), com.jarvisai.app.core
         taskControl.noteAutomatedAction()
         val node = findNode(query) ?: return false
         var target = node
-        while (target != null && !target.isClickable) {
-            target = target.parent
+        while (!target.isClickable) {
+            target = target.parent ?: return false
         }
-        return target?.performAction(AccessibilityNodeInfo.ACTION_CLICK) ?: false
+        return target.performAction(AccessibilityNodeInfo.ACTION_CLICK)
     }
 
     override fun typeText(node: AccessibilityNodeInfo, text: String): Boolean {
@@ -548,6 +548,7 @@ class JarvisAccessibilityService : AccessibilityService(), com.jarvisai.app.core
         return nodes
     }
 
+    @Suppress("DEPRECATION")
     private fun traverseNodesSummary(node: AccessibilityNodeInfo?, list: MutableList<com.jarvisai.app.api.context.ScreenStateEngine.NodeSummary>, depth: Int) {
         if (node == null || depth > 30) return
 
@@ -583,6 +584,7 @@ class JarvisAccessibilityService : AccessibilityService(), com.jarvisai.app.core
         }
     }
 
+    @Suppress("DEPRECATION")
     private fun traverseNode(node: AccessibilityNodeInfo?, sb: StringBuilder, depth: Int) {
         if (node == null || depth > 20) return // Reduced depth cap
         

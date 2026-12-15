@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
@@ -15,6 +16,8 @@ import com.jarvisai.app.receiver.ApprovalActionReceiver
 import com.jarvisai.app.ui.activities.MainActivity
 
 object JarvisNotificationManager {
+    private const val TAG = "JarvisNotifications"
+
     const val CHANNEL_SERVICES = "jarvis_services"
     const val CHANNEL_REMINDERS = "jarvis_reminders"
     const val CHANNEL_STATUS = "jarvis_status"
@@ -99,6 +102,7 @@ object JarvisNotificationManager {
         title: String,
         message: String
     ) {
+        if (!canPostNotifications(context)) return
         ensureChannels(context)
         val notification = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
             .setSmallIcon(R.drawable.ic_notification)
@@ -110,7 +114,12 @@ object JarvisNotificationManager {
             .setContentIntent(mainActivityPendingIntent(context))
             .build()
 
-        NotificationManagerCompat.from(context).notify(notificationId, notification)
+        try {
+            NotificationManagerCompat.from(context).notify(notificationId, notification)
+        } catch (e: SecurityException) {
+            // Permission was revoked between the check and notify.
+            Log.w(TAG, "Reminder notification blocked: ${e.message}")
+        }
     }
 
     fun showStatusNotification(
@@ -119,6 +128,7 @@ object JarvisNotificationManager {
         title: String,
         message: String
     ) {
+        if (!canPostNotifications(context)) return
         ensureChannels(context)
         val notification = NotificationCompat.Builder(context, CHANNEL_STATUS)
             .setSmallIcon(R.drawable.ic_notification)
@@ -130,7 +140,11 @@ object JarvisNotificationManager {
             .setContentIntent(mainActivityPendingIntent(context))
             .build()
 
-        NotificationManagerCompat.from(context).notify(notificationId, notification)
+        try {
+            NotificationManagerCompat.from(context).notify(notificationId, notification)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Status notification blocked: ${e.message}")
+        }
     }
 
     /**
