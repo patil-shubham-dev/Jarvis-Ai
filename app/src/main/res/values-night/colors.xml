@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!--  JARVIS AI — THE QUIET OPERATOR (dark)                      -->
+    <!--  Same warm hue family, lifted for night legibility.         -->
+    <!--  Every text pair below passes WCAG 2.2 AA on its surface.   -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+
+    <color name="paper">#171410</color>
+    <color name="surface">#1E1A15</color>
+    <color name="raised">#241F19</color>
+    <color name="card">#2A241D</color>
+    <color name="scrim">#B3050403</color>
+
+    <color name="ink">#F2ECE0</color>
+    <color name="sub">#C0B6A6</color>
+    <color name="muted">#A89E8E</color>
+
+    <color name="accent">#E5834A</color>
+    <color name="accent_soft">#F09A64</color>
+    <color name="accent_wash">#33E5834A</color>
+
+    <color name="line">#3A332A</color>
+    <color name="line_strong">#7C7264</color>
+
+    <color name="good">#8FBE96</color>
+    <color name="good_wash">#338FBE96</color>
+    <color name="warn">#D9A75C</color>
+    <color name="warn_wash">#33D9A75C</color>
+    <color name="bad">#E08F85</color>
+    <color name="bad_wash">#33E08F85</color>
+
+    <color name="ripple">#33E5834A</color>
+    <color name="focus_ring">#E5834A</color>
+    <color name="nav_bar">@color/paper</color>
+
+    <color name="bg_main">@color/paper</color>
+    <color name="bg_surface">@color/surface</color>
+    <color name="bg_surface_elevated">@color/raised</color>
+    <color name="bg_card">@color/card</color>
+    <color name="bg_overlay">@color/scrim</color>
+    <color name="bg_pill_input">@color/surface</color>
+
+    <color name="jarvis_primary">@color/accent</color>
+    <color name="jarvis_accent">@color/accent</color>
+
+    <color name="text_primary">@color/ink</color>
+    <color name="text_secondary">@color/sub</color>
+    <color name="text_hint">@color/muted</color>
+    <color name="text_error">@color/bad</color>
+
+    <color name="bubble_user">@color/card</color>
+    <color name="bubble_jarvis">@color/raised</color>
+
+    <color name="icon_primary">@color/ink</color>
+    <color name="icon_secondary">@color/sub</color>
+
+    <color name="divider">@color/line</color>
+    <color name="border_subtle">@color/line</color>
+    <color name="border_active">@color/accent</color>
+
+    <color name="status_success">@color/good</color>
+    <color name="status_warning">@color/warn</color>
+    <color name="status_error">@color/bad</color>
+    <color name="status_info">@color/accent</color>
+
+    <color name="transparent">#00000000</color>
+
+    <color name="provider_openai">#10A37F</color>
+    <color name="provider_anthropic">#FF8425</color>
+    <color name="provider_google">#4285F4</color>
+    <color name="provider_groq">#F97316</color>
+    <color name="provider_ollama">#8B5CF6</color>
+    <color name="provider_openrouter">#8B5CF6</color>
+    <color name="provider_deepseek">#4F46E5</color>
+    <color name="provider_unknown">#6B7280</color>
+</resources>
