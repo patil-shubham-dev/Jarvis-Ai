@@ -1,0 +1,126 @@
+<section class="section" id="verdict">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>The app has a point of view.<br>The system under it doesn’t yet.</h2>
+      <p>Jarvis already reads as its own thing: warm paper, one amber, a serif wordmark, and a control language that takes consent seriously. What holds it back is the layer underneath the look: contrast that fails at the most important moments, a type scale assembled per screen, and device-control cards that are safer in their logic than in their legibility.</p>
+    </div>
+
+    <div class="section-body verdict-grid">
+      <div>
+        <div class="findings">
+          <article class="finding">
+            <span class="sev p0">P0</span>
+            <div>
+              <h4>The amber is unreadable as text, including on the approval card.</h4>
+              <p><code>#F86607</code> on the cream background measures <b>2.80:1</b>; the lighter <code>#FF8425</code> is <b>2.45:1</b> on white. It carries the sender label, the approval header, outlined button labels, status text, and the input send icon. Body text needs 4.5:1. The same hue at <code>#A8430B</code> measures 5.36:1 and keeps the identity.</p>
+              <code>app/src/main/res/values/colors.xml · 16–17, 22–23, 41</code>
+            </div>
+          </article>
+          <article class="finding">
+            <span class="sev p0">P0</span>
+            <div>
+              <h4>Timeline rows are white-on-white.</h4>
+              <p><code>updateTimeline()</code> inflates <code>simple_list_item_1</code> and sets completed rows green and everything else <code>Color.WHITE</code>, but the card behind them is <code>bg_surface</code> (#FDFCFA). Pending and running steps are effectively invisible, and the card still uses unicode glyphs as icons.</p>
+              <code>JarvisOverlayService.kt · updateTimeline()</code>
+            </div>
+          </article>
+          <article class="finding">
+            <span class="sev p0">P0</span>
+            <div>
+              <h4>There is no dark theme, though the app declares a DayNight theme.</h4>
+              <p>No <code>values-night</code> palette exists, and every surface hardcodes warm light colours. On a dark system the app either stays light (inconsistent) or force-dark mangles the cream palette. The overlay, approval card, and chat are all affected.</p>
+              <code>themes.xml · Theme.JarvisAI (MaterialComponents.DayNight)</code>
+            </div>
+          </article>
+          <article class="finding">
+            <span class="sev p1">P1</span>
+            <div>
+              <h4>Hierarchy relies on one weight and eleven sizes.</h4>
+              <p>9, 10, 11, 12, 14, 15, 16, 18, 20, 22, and 32 sp appear across layouts, almost all in <code>sans-serif-medium</code>. There are no named type roles, so every screen decides again. The serif voice appears only on the wordmark, the splash, and the drawer header.</p>
+              <code>activity_main.xml · activity_settings.xml · item_message_assistant.xml</code>
+            </div>
+          </article>
+          <article class="finding">
+            <span class="sev p1">P1</span>
+            <div>
+              <h4>Settings is a card inside a card inside a section.</h4>
+              <p>The API block is a 28 dp pill inside a page, containing an outlined field, an exposed dropdown, two outlined buttons, and a 28 dp filled Apply button, followed by three more 28 dp pill groups. The radius vocabulary is 4, 6, 10, 12, 16, 24, and 28 dp with no rule about which means what.</p>
+              <code>activity_settings.xml · 47–200</code>
+            </div>
+          </article>
+          <article class="finding">
+            <span class="sev p1">P1</span>
+            <div>
+              <h4>Approval asks “Approve?” without saying approve what, where, or how many times.</h4>
+              <p>The card shows a title and details, but no target app, no package, no scope line. “Edit” is an 8 dp-padded text button while “Approve” is filled, so the safer choice is visually weaker. Nothing says the decision is one-time only, even though the gate enforces it.</p>
+              <code>overlay_intervention.xml · 77–105</code>
+            </div>
+          </article>
+          <article class="finding">
+            <span class="sev p1">P1</span>
+            <div>
+              <h4>The always-available Stop control is a 12 sp text label with a ~28 dp target.</h4>
+              <p>Pause, Resume, and Stop are padded TextViews in a row with 6 dp gaps. Android requires 48×48 dp targets, and Stop sits directly next to Pause. On the one control that must always work, legibility and reach matter most.</p>
+              <code>overlay_bubble.xml · 53–99</code>
+            </div>
+          </article>
+          <article class="finding">
+            <span class="sev p1">P1</span>
+            <div>
+              <h4>Hint and error text fail contrast, and the version number disagrees with itself.</h4>
+              <p>Hint <code>#9A9490</code> is 2.75:1 and error <code>#CC7A7A</code> is 2.91:1 on cream. Separately, <code>strings.xml</code> says “Version 4.5.0 Premium” while the settings footer says “Jarvis AI OS v4.0.0”.</p>
+              <code>colors.xml · 22–23 · strings.xml · version</code>
+            </div>
+          </article>
+          <article class="finding">
+            <span class="sev p2">P2</span>
+            <div>
+              <h4>The memory dashboard is 16 postage stamps.</h4>
+              <p>Sixteen cards in a 4-column grid, each with an all-caps 12 sp name and 10 sp description, inside a 240 dp tall panel. It reads as decoration rather than a map of what Jarvis knows, and the uppercase labels fight the sentence-case chat.</p>
+              <code>item_memory_module.xml · activity_main.xml · 74–93</code>
+            </div>
+          </article>
+          <article class="finding">
+            <span class="sev p2">P2</span>
+            <div>
+              <h4>Icon buttons are 40 dp and empty states are bare.</h4>
+              <p>The header menu and settings buttons and the history delete button are 40 dp. “No task history yet.” is a single hint-coloured line with no explanation of what gets stored or how to turn it on.</p>
+              <code>activity_main.xml · 23–57 · activity_task_history.xml</code>
+            </div>
+          </article>
+          <article class="finding">
+            <span class="sev p2">P2</span>
+            <div>
+              <h4>Labels shout in caps with wide tracking, and emoji stand in for icons.</h4>
+              <p>“JARVIS”, “JARVIS TIMELINE”, “CORE_IDENTITY”, “AI PROVIDER” plus letterSpacing 0.1–0.15. The planner also posts “🔒 …” as a status message. Caps and emoji are not an icon system.</p>
+              <code>item_message_assistant.xml · execution_timeline.xml · PlannerAgent.kt</code>
+            </div>
+          </article>
+          <article class="finding">
+            <span class="sev p2">P2</span>
+            <div>
+              <h4>Motion has no reduced-motion path.</h4>
+              <p>The orb pulses continuously, the overlay fades over 1 s and hides after 5 s, and the intervention card animates 200 ms. None of it consults the system animation scale or an accessibility setting.</p>
+              <code>JarvisOrbView.kt · JarvisOverlayService.kt</code>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <aside>
+        <div class="keep">
+          <h3>Keep: what already works</h3>
+          <ul>
+            <li><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><use href="#i-check"/></svg><span>The warm paper world. It is specific to this product, it is not the default purple-gradient assistant, and it makes overlays feel less like malware.</span></li>
+            <li><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><use href="#i-check"/></svg><span>One accent across chat, onboarding, and settings. There is no second brand colour competing.</span></li>
+            <li><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><use href="#i-check"/></svg><span>The consent model: one-time approvals, no “always allow”, no timeout auto-approve, a notification fallback, and fail-closed when neither can show.</span></li>
+            <li><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><use href="#i-check"/></svg><span>The privacy card’s plainness: “I stopped reading this screen.” Direct, first person, no euphemism.</span></li>
+            <li><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><use href="#i-check"/></svg><span>The serif wordmark and the 16 dp chat bubbles. Small signatures that already read as Jarvis.</span></li>
+            <li><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><use href="#i-check"/></svg><span>History defaults: local only, seven days, screenshots off, skipped on sensitive screens.</span></li>
+          </ul>
+        </div>
+        <p class="note"><b>What “proposed” means here.</b> Every proposed screen below keeps the current product truth: same features, same copy intent, same navigation, same behaviour. Only hierarchy, type, colour roles, spacing, and the trust surfaces change. The HTML board is a design document; it is not wired into the app.</p>
+      </aside>
+    </div>
+  </div>
+</section>

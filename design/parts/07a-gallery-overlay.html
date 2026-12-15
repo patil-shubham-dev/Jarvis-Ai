@@ -1,0 +1,160 @@
+    <article class="surface" data-group="overlay">
+      <div class="surface-head">
+        <div>
+          <h3>Overlay orb · idle</h3>
+          <div class="surface-where">overlay_bubble.xml · JarvisOverlayService · JarvisOrbView</div>
+        </div>
+        <div class="scores"><span class="from">6.8</span><span class="arrow">→</span><span class="to">8.8</span><span class="delta">+2.0</span></div>
+      </div>
+      <div class="pair">
+        <figure class="shot current">
+          <div class="phone" role="img" aria-label="Current idle orb: a 96 dp glowing amber orb floating on the right of another app, with no caption or controls.">
+            <span class="punch"></span>
+            <div class="screen current">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <div class="c-orb-stage">
+                <div class="c-orb-app"><div class="bar"></div><div class="block"></div><div class="row"><i></i><i></i><i></i></div></div>
+                <div class="c-orb">
+                  <svg viewBox="0 0 96 96" aria-hidden="true">
+                    <circle cx="48" cy="48" r="40" fill="none" stroke="#f86607" stroke-opacity=".12" stroke-width="10"/>
+                    <circle cx="48" cy="48" r="31" fill="#fdfcfa" stroke="#e5e0d8"/>
+                    <path d="M23 38a27 27 0 0 1 41-11" stroke="#f86607" stroke-width="4" fill="none" stroke-linecap="round"/>
+                    <path d="M73 58a27 27 0 0 1-41 11" stroke="#f86607" stroke-width="4" fill="none" stroke-linecap="round"/>
+                    <circle cx="48" cy="48" r="8" fill="#f86607" opacity=".65"/>
+                  </svg>
+                </div>
+                <div class="c-orb-note">No caption, no handle, no hint. The orb pulses forever.</div>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+            <span class="callout" style="top:210px;right:22px" data-label="96 dp of glow with a continuous pulse. There is no visible affordance for drag, tap, or hold.">1</span>
+          </div>
+          <figcaption class="shot-label"><i></i>Current</figcaption>
+        </figure>
+
+        <figure class="shot proposed">
+          <div class="phone" role="img" aria-label="Proposed idle orb: a smaller 58 dp paper orb with a quiet ring and a mono caption reading hold to talk, over another app.">
+            <span class="punch"></span>
+            <div class="screen proposed">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <div class="p-orb-stage">
+                <div class="p-orb-app"><div class="bar"></div><div class="block"></div><div class="row"><i></i><i></i><i></i></div></div>
+                <div class="p-orb-wrap">
+                  <div class="p-orb idle"><span class="ring"></span></div>
+                  <div class="p-orb-caption">HOLD TO TALK</div>
+                </div>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+            <span class="callout" style="top:200px;right:26px" data-label="Smaller, quieter, and named: the orb states how to use it and stops pulsing when idle.">1</span>
+          </div>
+          <figcaption class="shot-label"><i></i>Proposed</figcaption>
+        </figure>
+      </div>
+      <div class="notes">
+        <div>
+          <h4>WHAT’S WRONG NOW</h4>
+          <ul>
+            <li>A 96 dp animated glow is the largest thing on the user’s screen while they are doing something else.</li>
+            <li>No label explains tap versus hold versus drag; the affordance is entirely visual.</li>
+            <li>The continuous pulse competes with the underlying app and ignores reduced-motion settings.</li>
+          </ul>
+        </div>
+        <div class="fix">
+          <h4>WHAT CHANGES</h4>
+          <ul>
+            <li>A 58 dp paper disc with a 30 dp ring; idle is neutral, active is amber.</li>
+            <li>A mono caption appears on first run and on long-press, not permanently.</li>
+            <li>Motion only while listening or working; idle is still.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <article class="surface" data-group="overlay">
+      <div class="surface-head">
+        <div>
+          <h3>Overlay orb · working</h3>
+          <div class="surface-where">overlay_bubble.xml · control_pause / control_resume / control_stop</div>
+        </div>
+        <div class="scores"><span class="from">5.9</span><span class="arrow">→</span><span class="to">8.6</span><span class="delta">+2.7</span></div>
+      </div>
+      <div class="pair">
+        <figure class="shot current">
+          <div class="phone" role="img" aria-label="Current working overlay: orb with a status bubble reading Opening WhatsApp and three small text controls Pause, Resume hidden, Stop.">
+            <span class="punch"></span>
+            <div class="screen current">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <div class="c-working">
+                <div class="c-work-app"><div class="bar"></div><div class="bubble"></div><div class="bubble me"></div><div class="block"></div></div>
+                <div class="c-work-orb">
+                  <svg viewBox="0 0 96 96" aria-hidden="true">
+                    <circle cx="48" cy="48" r="40" fill="none" stroke="#f86607" stroke-opacity=".14" stroke-width="10"/>
+                    <circle cx="48" cy="48" r="31" fill="#fdfcfa" stroke="#e5e0d8"/>
+                    <path d="M23 38a27 27 0 0 1 41-11" stroke="#f86607" stroke-width="4" fill="none" stroke-linecap="round"/>
+                    <path d="M73 58a27 27 0 0 1-41 11" stroke="#f86607" stroke-width="4" fill="none" stroke-linecap="round"/>
+                    <circle cx="48" cy="48" r="8" fill="#f86607" opacity=".65"/>
+                  </svg>
+                </div>
+                <div class="c-work-bubble">Opening WhatsApp…<div class="typing">typing one character at a time</div></div>
+                <div class="c-controls"><span>Pause</span><span class="stop">Stop</span></div>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+            <span class="callout" style="top:300px;left:26px" data-label="Controls are 12 sp text labels in ~28 dp tall boxes, 4 dp apart, directly under the orb.">1</span>
+            <span class="callout" style="top:150px;left:26px" data-label="The status bubble types out character by character at 20 ms, so the message is still animating while the action has already happened.">2</span>
+          </div>
+          <figcaption class="shot-label"><i></i>Current</figcaption>
+        </figure>
+
+        <figure class="shot proposed">
+          <div class="phone" role="img" aria-label="Proposed working overlay: a compact panel over another app with a live indicator, WhatsApp, step 2 of 5, the current step in large text, an approval hold preview, a thin trace, pause and stop actions, and a small working orb.">
+            <span class="punch"></span>
+            <div class="screen proposed">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <div class="p-working">
+                <div class="p-work-app"><div class="bar"></div><div class="bubble"></div><div class="bubble me"></div></div>
+                <div class="p-work-panel">
+                  <div class="p-work-head"><span class="live"></span><b>Invoice to Priya</b><span class="p-work-tag">WHATSAPP</span><span class="count">2 / 5</span></div>
+                  <div class="p-work-now">
+                    <span class="k">NOW</span>
+                    <span class="t">Reading your chat with Priya</span>
+                    <span class="next"><svg><use href="#i-lock"/></svg>Approval before sending</span>
+                  </div>
+                  <div class="p-work-trace"><i style="width:40%"></i><em style="left:40%"></em></div>
+                  <div class="p-work-actions">
+                    <span><svg><use href="#i-pause"/></svg>Pause</span>
+                    <span class="stop"><svg><use href="#i-stop"/></svg>Stop</span>
+                  </div>
+                  <div class="p-work-foot"><span>SCREEN READ, NOT RECORDED</span><span class="mono">0:14</span></div>
+                </div>
+                <div class="p-work-orb"><span class="ring"></span></div>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+            <span class="callout" style="top:150px;left:62px" data-label="One live line, not four rows: the current step is the largest text in the panel; the hold is previewed beneath it.">1</span>
+            <span class="callout" style="top:250px;left:62px" data-label="Pause and Stop are fixed halves of a 48 dp bar with icons and words; the panel no longer changes width mid-task.">2</span>
+          </div>
+          <figcaption class="shot-label"><i></i>Proposed</figcaption>
+        </figure>
+      </div>
+      <div class="notes">
+        <div>
+          <h4>WHAT’S WRONG NOW</h4>
+          <ul>
+            <li>Pause/Stop targets are roughly 28 dp tall and adjacent; the control that must always be reachable is the smallest thing in the overlay.</li>
+            <li>The status bubble types every message at 20 ms per character, including urgent ones.</li>
+            <li>Progress is a sentence, not a state; there is no step count and no elapsed time.</li>
+            <li>Resume replaces Pause in the same row, so the row changes width and position mid-task.</li>
+          </ul>
+        </div>
+        <div class="fix">
+          <h4>WHAT CHANGES</h4>
+          <ul>
+            <li>A compact panel with one live line, the step position, a hold preview, and two fixed actions.</li>
+            <li>Text appears instantly; only the trace and orb move, and only while working.</li>
+            <li>Pause and Stop are equal halves of a bar with fixed positions and 48 dp height in the real implementation.</li>
+          </ul>
+        </div>
+      </div>
+    </article>

@@ -1,0 +1,413 @@
+    <article class="surface" data-group="chat">
+      <div class="surface-head">
+        <div>
+          <h3>Main chat · empty</h3>
+          <div class="surface-where">activity_main.xml · MainActivity</div>
+        </div>
+        <div class="scores"><span class="from">6.5</span><span class="arrow">→</span><span class="to">8.8</span><span class="delta">+2.3</span></div>
+      </div>
+      <div class="pair">
+        <figure class="shot current">
+          <div class="phone" role="img" aria-label="Current main chat: header with menu and settings icons around a centered serif Jarvis title, empty message list, and a rounded input bar with mic, placeholder, and amber send icon.">
+            <span class="punch"></span>
+            <div class="screen current">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <div class="cu-hdr">
+                <span class="cu-ib"><svg><use href="#i-menu"/></svg></span>
+                <span class="cu-title">Jarvis</span>
+                <span class="cu-ib"><svg><use href="#i-gear"/></svg></span>
+              </div>
+              <div class="c-chat-blank"></div>
+              <div class="cu-inputwrap">
+                <div class="cu-input">
+                  <span class="cu-ib"><svg><use href="#i-mic"/></svg></span>
+                  <span class="ph">Ask Jarvis anything…</span>
+                  <span class="cu-ib" style="color:var(--accent2)"><svg><use href="#i-send"/></svg></span>
+                </div>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+            <span class="callout" style="top:180px;left:40px" data-label="A new user sees an empty field with no starting point, no capability hint, and no privacy statement.">1</span>
+            <span class="callout" style="top:34px;right:36px" data-label="40 dp icon buttons, below the 48 dp minimum.">2</span>
+          </div>
+          <figcaption class="shot-label"><i></i>Current</figcaption>
+        </figure>
+
+        <figure class="shot proposed">
+          <div class="phone" role="img" aria-label="Proposed main chat: compact header with mark, Jarvis wordmark and a ready status; an intro headline; three suggested tasks as rows with icons; a privacy promise; and a taller composer.">
+            <span class="punch"></span>
+            <div class="screen proposed">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <header class="p-hdr">
+                <span class="p-ib"><svg><use href="#i-menu"/></svg></span>
+                <svg class="p-logo" aria-hidden="true"><use href="#i-mark"/></svg>
+                <span class="p-word">Jarvis</span>
+                <span class="p-ready"><i></i>Ready</span>
+                <span class="p-ib" style="margin-left:auto"><svg><use href="#i-gear"/></svg></span>
+              </header>
+              <div class="p-empty">
+                <h3>What are we<br>doing today?</h3>
+                <p class="lede">Ask a question, or hand me a task. I can work inside other apps, with your approval.</p>
+                <div class="p-sug">
+                  <span class="sic"><svg><use href="#i-chat"/></svg></span>
+                  <div><b>Send a WhatsApp message</b><span>To Priya, with the invoice</span></div>
+                  <span class="arr"><svg><use href="#i-arrow"/></svg></span>
+                </div>
+                <div class="p-sug">
+                  <span class="sic"><svg><use href="#i-gear"/></svg></span>
+                  <div><b>Change a system setting</b><span>Turn on battery saver</span></div>
+                  <span class="arr"><svg><use href="#i-arrow"/></svg></span>
+                </div>
+                <div class="p-sug">
+                  <span class="sic"><svg><use href="#i-volume"/></svg></span>
+                  <div><b>Play something on Spotify</b><span>Resume the last playlist</span></div>
+                  <span class="arr"><svg><use href="#i-arrow"/></svg></span>
+                </div>
+                <div class="p-promise"><svg><use href="#i-shield"/></svg><span>Screens pause at passwords, OTPs, and banking. Nothing is captured there.</span></div>
+              </div>
+              <div class="p-composer">
+                <span class="p-ib"><svg><use href="#i-plus"/></svg></span>
+                <span class="field">Ask, or describe a task…</span>
+                <span class="p-ib"><svg><use href="#i-mic"/></svg></span>
+                <span class="p-ib send"><svg><use href="#i-arrow"/></svg></span>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+            <span class="callout" style="top:200px;left:26px" data-label="The first screen now answers three questions: what can it do, how do I start, and what happens to my screen.">1</span>
+            <span class="callout" style="bottom:92px;right:30px" data-label="One composer with attach, voice, and send; 44 dp targets; send is an arrow, not an unlabeled icon.">2</span>
+          </div>
+          <figcaption class="shot-label"><i></i>Proposed</figcaption>
+        </figure>
+      </div>
+      <div class="notes">
+        <div>
+          <h4>WHAT’S WRONG NOW</h4>
+          <ul>
+            <li>An empty chat is a dead end: nothing suggests what Jarvis can do in this build.</li>
+            <li>No privacy posture on the first screen, even though the product reads screens.</li>
+            <li>Header buttons are 40 dp; the send icon is amber at 2.45:1 with no label.</li>
+            <li>The serif title is the only brand cue; the input bar is a 28 dp pill with no attach affordance.</li>
+          </ul>
+        </div>
+        <div class="fix">
+          <h4>WHAT CHANGES</h4>
+          <ul>
+            <li>Three concrete starter tasks drawn from the shipped skills, each one line plus context.</li>
+            <li>The privacy promise sits where the trust decision is made, not buried in settings.</li>
+            <li>Header groups the mark, wordmark, and a small live “Ready” state; 42 dp targets.</li>
+            <li>Composer becomes a 10 dp field with attach, voice, and a directional send.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <article class="surface" data-group="chat">
+      <div class="surface-head">
+        <div>
+          <h3>Main chat · task running</h3>
+          <div class="surface-where">activity_main.xml + overlay controls · PlannerAgent</div>
+        </div>
+        <div class="scores"><span class="from">6.2</span><span class="arrow">→</span><span class="to">8.5</span><span class="delta">+2.3</span></div>
+      </div>
+      <div class="pair">
+        <figure class="shot current">
+          <div class="phone" role="img" aria-label="Current running task: chat with a user request, an assistant status message, and a centered system status line, while the input bar remains active.">
+            <span class="punch"></span>
+            <div class="screen current">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <div class="cu-hdr">
+                <span class="cu-ib"><svg><use href="#i-menu"/></svg></span>
+                <span class="cu-title">Jarvis</span>
+                <span class="cu-ib"><svg><use href="#i-gear"/></svg></span>
+              </div>
+              <div class="c-thread">
+                <div class="c-row end"><div class="c-bub user">Send Priya the invoice PDF on WhatsApp</div></div>
+                <div class="c-row">
+                  <img class="c-av" src="assets/jarvis-logo.png" alt="">
+                  <div class="c-bub"><div class="c-name">JARVIS</div>Opening WhatsApp…<div class="c-time">9:41</div></div>
+                </div>
+                <div class="c-row">
+                  <img class="c-av" src="assets/jarvis-logo.png" alt="">
+                  <div class="c-bub" style="font-size:10px;color:var(--sub)">Step 2 of 5 · Tapping Priya<div class="c-time">9:41</div></div>
+                </div>
+              </div>
+              <div class="cu-inputwrap">
+                <div class="cu-input">
+                  <span class="cu-ib"><svg><use href="#i-mic"/></svg></span>
+                  <span class="ph">Ask Jarvis anything…</span>
+                  <span class="cu-ib" style="color:var(--accent2)"><svg><use href="#i-send"/></svg></span>
+                </div>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+            <span class="callout" style="top:250px;left:34px" data-label="Progress is appended as chat messages, mixed with conversation. There is no single place to see the task state.">1</span>
+            <span class="callout" style="bottom:74px;right:34px" data-label="The composer stays active while a task runs, so a second request can collide with the running one.">2</span>
+          </div>
+          <figcaption class="shot-label"><i></i>Current</figcaption>
+        </figure>
+
+        <figure class="shot proposed">
+          <div class="phone" role="img" aria-label="Proposed running task: a pinned task strip with title, app, current step, approval hold preview, five-step position, trace, elapsed time, and pause and stop buttons; a short thread; a composer showing Jarvis is working with a stop control.">
+            <span class="punch"></span>
+            <div class="screen proposed">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <header class="p-hdr">
+                <span class="p-ib"><svg><use href="#i-menu"/></svg></span>
+                <svg class="p-logo" aria-hidden="true"><use href="#i-mark"/></svg>
+                <span class="p-word">Jarvis</span>
+                <span class="p-ib" style="margin-left:auto"><svg><use href="#i-gear"/></svg></span>
+              </header>
+              <div class="p-taskstrip">
+                <div class="p-taskhead">
+                  <span class="live"></span>
+                  <b>Invoice to Priya</b>
+                  <span class="p-tasktag mono">WHATSAPP</span>
+                  <span class="p-tasktime mono">0:14</span>
+                </div>
+                <div class="p-tasknow">
+                  <span class="p-tasklabel mono">NOW</span>
+                  <span class="p-taskwhat">Reading your chat with Priya</span>
+                  <svg class="p-taskchev"><use href="#i-chev"/></svg>
+                </div>
+                <div class="p-taskhold">
+                  <svg><use href="#i-lock"/></svg>
+                  <span>Holds for approval before sending</span>
+                </div>
+                <div class="p-taskbar"><i style="width:40%"></i><em style="left:40%"></em></div>
+                <div class="p-taskfoot">
+                  <span class="mono">2 OF 5</span>
+                  <span class="p-taskticks"><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i></span>
+                  <span class="p-taskbtns">
+                    <span class="p-taskbtn"><svg><use href="#i-pause"/></svg>Pause</span>
+                    <span class="p-taskbtn stop"><svg><use href="#i-stop"/></svg>Stop</span>
+                  </span>
+                </div>
+              </div>
+              <div class="p-thread">
+                <div class="p-user">Send Priya the invoice PDF on WhatsApp</div>
+                <div class="p-asst">
+                  <svg class="mark" aria-hidden="true"><use href="#i-mark"/></svg>
+                  <div class="bub">Five steps. I’ll open WhatsApp, find Priya, and stop for your approval before sending.</div>
+                </div>
+                <div class="p-assent"><svg><use href="#i-shield"/></svg><span>Screen read, not recorded</span></div>
+              </div>
+              <div class="p-composer working">
+                <span class="field">Jarvis is working — Stop to interrupt</span>
+                <span class="p-ib stop" aria-hidden="true"><svg><use href="#i-stop"/></svg></span>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+            <span class="callout" style="top:150px;right:22px" data-label="Task state gets its own strip: title, app, current step, hold preview, position, time, pause, stop. One task at a time, visible.">1</span>
+            <span class="callout" style="bottom:112px;left:24px" data-label="The composer is visibly in a working state; it offers Stop instead of a second send.">2</span>
+          </div>
+          <figcaption class="shot-label"><i></i>Proposed</figcaption>
+        </figure>
+      </div>
+      <div class="notes">
+        <div>
+          <h4>WHAT’S WRONG NOW</h4>
+          <ul>
+            <li>Step progress is written into the chat as ordinary assistant messages, so it scrolls away and mixes with conversation.</li>
+            <li>No elapsed time, no step total in one place, and no pause control in the main app; controls live only on the overlay.</li>
+            <li>The input stays enabled, and a second task is refused only later with “already working”.</li>
+          </ul>
+        </div>
+        <div class="fix">
+          <h4>WHAT CHANGES</h4>
+          <ul>
+            <li>A persistent task strip owns state: title, step, time, progress, pause, stop.</li>
+            <li>Thread keeps only what Jarvis said and did; progress lives in the strip, not the conversation.</li>
+            <li>The composer reflects the running state instead of inviting a conflicting request.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <article class="surface" data-group="chat">
+      <div class="surface-head">
+        <div>
+          <h3>Conversation</h3>
+          <div class="surface-where">item_message_user.xml · item_message_assistant.xml · ChatAdapter</div>
+        </div>
+        <div class="scores"><span class="from">6.6</span><span class="arrow">→</span><span class="to">8.6</span><span class="delta">+2.0</span></div>
+      </div>
+      <div class="pair">
+        <figure class="shot current">
+          <div class="phone" role="img" aria-label="Current conversation: user bubbles right aligned in warm grey, assistant bubbles left with a circular avatar, wide-tracked JARVIS label, 15 sp text, and tiny timestamps.">
+            <span class="punch"></span>
+            <div class="screen current">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <div class="cu-hdr">
+                <span class="cu-ib"><svg><use href="#i-menu"/></svg></span>
+                <span class="cu-title">Jarvis</span>
+                <span class="cu-ib"><svg><use href="#i-gear"/></svg></span>
+              </div>
+              <div class="c-thread">
+                <div class="c-row end"><div class="c-bub user">What’s on my screen?<div class="c-time">9:38</div></div></div>
+                <div class="c-row">
+                  <img class="c-av" src="assets/jarvis-logo.png" alt="">
+                  <div class="c-bub"><div class="c-name">JARVIS</div>You’re in WhatsApp, on the chat list. Want me to open a conversation?<div class="c-time">9:38</div></div>
+                </div>
+                <div class="c-row end"><div class="c-bub user">Draft a reply to Priya<div class="c-time">9:39</div></div></div>
+                <div class="c-row">
+                  <img class="c-av" src="assets/jarvis-logo.png" alt="">
+                  <div class="c-bub"><div class="c-name">JARVIS</div>Here’s a draft: “Thanks Priya, the invoice is attached. Let me know if anything’s missing.” Send it?<div class="c-time">9:39</div></div>
+                </div>
+              </div>
+              <div class="cu-inputwrap">
+                <div class="cu-input">
+                  <span class="cu-ib"><svg><use href="#i-mic"/></svg></span>
+                  <span class="ph">Ask Jarvis anything…</span>
+                  <span class="cu-ib" style="color:var(--accent2)"><svg><use href="#i-send"/></svg></span>
+                </div>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+            <span class="callout" style="top:150px;left:18px" data-label="The sender label is 10 sp amber at 2.45–2.8:1 with 0.12 tracking, above every single message.">1</span>
+            <span class="callout" style="top:330px;right:22px" data-label="Timestamps are 9 sp at 60% opacity: below the readable floor and repeated per bubble.">2</span>
+          </div>
+          <figcaption class="shot-label"><i></i>Current</figcaption>
+        </figure>
+
+        <figure class="shot proposed">
+          <div class="phone" role="img" aria-label="Proposed conversation: user message in a paper tint, assistant messages marked with a small tile instead of an avatar and repeated label, grouped spacing, and one quiet time per group.">
+            <span class="punch"></span>
+            <div class="screen proposed">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <header class="p-hdr">
+                <span class="p-ib"><svg><use href="#i-menu"/></svg></span>
+                <svg class="p-logo" aria-hidden="true"><use href="#i-mark"/></svg>
+                <span class="p-word">Jarvis</span>
+                <span class="p-ib" style="margin-left:auto"><svg><use href="#i-gear"/></svg></span>
+              </header>
+              <div class="p-thread">
+                <div class="p-user">What’s on my screen?</div>
+                <div class="p-asst">
+                  <svg class="mark" aria-hidden="true"><use href="#i-mark"/></svg>
+                  <div class="bub">You’re in WhatsApp, on the chat list. Want me to open a conversation?</div>
+                </div>
+                <div class="p-user">Draft a reply to Priya</div>
+                <div class="p-asst">
+                  <svg class="mark" aria-hidden="true"><use href="#i-mark"/></svg>
+                  <div class="bub">Here’s a draft: “Thanks Priya, the invoice is attached. Let me know if anything’s missing.”<br><br>Send it?</div>
+                </div>
+                <div class="p-assent"><svg><use href="#i-clock"/></svg><span>Just now</span><b class="mono">09:39</b></div>
+              </div>
+              <div class="p-composer">
+                <span class="p-ib"><svg><use href="#i-plus"/></svg></span>
+                <span class="field">Reply, or ask for a change…</span>
+                <span class="p-ib"><svg><use href="#i-mic"/></svg></span>
+                <span class="p-ib send"><svg><use href="#i-arrow"/></svg></span>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+            <span class="callout" style="top:160px;left:40px" data-label="The repeated JARVIS label is gone; a 20 dp mark identifies the speaker once per group.">1</span>
+            <span class="callout" style="bottom:250px;right:30px" data-label="One timestamp per exchange, in mono, instead of a 9 sp faded stamp on every bubble.">2</span>
+          </div>
+          <figcaption class="shot-label"><i></i>Proposed</figcaption>
+        </figure>
+      </div>
+      <div class="notes">
+        <div>
+          <h4>WHAT’S WRONG NOW</h4>
+          <ul>
+            <li>The assistant repeats an avatar and a wide-tracked name label on every message; the label is the lowest-contrast text in the bubble.</li>
+            <li>9 sp timestamps at 60% alpha are unreadable and duplicate what the convo already implies.</li>
+            <li>User and assistant bubbles both sit on near-white, separated only by a 1 dp hairline; the roles are not distinguishable at a glance.</li>
+          </ul>
+        </div>
+        <div class="fix">
+          <h4>WHAT CHANGES</h4>
+          <ul>
+            <li>Role by shape and surface: user right, tinted card; assistant left, raised with a mark.</li>
+            <li>One timestamp per exchange, 11 sp mono, at the end of the group.</li>
+            <li>15 sp body with 1.45 line height; the draft stays a quote inside the bubble.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <article class="surface" data-group="chat">
+      <div class="surface-head">
+        <div>
+          <h3>Sessions drawer</h3>
+          <div class="surface-where">activity_main.xml · nav_header.xml · item_history_session.xml</div>
+        </div>
+        <div class="scores"><span class="from">6.0</span><span class="arrow">→</span><span class="to">8.5</span><span class="delta">+2.5</span></div>
+      </div>
+      <div class="pair">
+        <figure class="shot current">
+          <div class="phone" role="img" aria-label="Current drawer: 300 dp wide warm surface, logo and serif Jarvis, a 56 dp New Chat pill, and a flat list of chat sessions.">
+            <span class="punch"></span>
+            <div class="screen current">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <div class="c-drawer-stage">
+                <div class="c-drawer">
+                  <div class="c-dhead"><img src="assets/jarvis-logo.png" alt=""><b>Jarvis</b></div>
+                  <div class="c-new"><svg><use href="#i-plus"/></svg>New Chat</div>
+                  <div class="c-dlist">
+                    <div class="c-sess"><svg><use href="#i-chat"/></svg><span>New Chat</span></div>
+                    <div class="c-sess"><svg><use href="#i-chat"/></svg><span>New Chat</span></div>
+                    <div class="c-sess"><svg><use href="#i-chat"/></svg><span>Invoice for Priya</span></div>
+                    <div class="c-sess"><svg><use href="#i-chat"/></svg><span>Spotify playback</span></div>
+                    <div class="c-sess"><svg><use href="#i-chat"/></svg><span>Wi-Fi settings</span></div>
+                  </div>
+                </div>
+                <div class="c-drawer-scrim"></div>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+            <span class="callout" style="top:224px;left:26px" data-label="Every session shows the same chat glyph and a title; there is no time, status, or grouping, and duplicate “New Chat” rows are indistinguishable.">1</span>
+          </div>
+          <figcaption class="shot-label"><i></i>Current</figcaption>
+        </figure>
+
+        <figure class="shot proposed">
+          <div class="phone" role="img" aria-label="Proposed drawer: Jarvis header with session count, a dark New task button, grouped recent rows with status dots and times, and a footer with settings and task history.">
+            <span class="punch"></span>
+            <div class="screen proposed">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <div class="p-drawer-stage">
+                <div class="p-drawer">
+                  <div class="p-dhead"><svg style="width:24px;height:24px" aria-hidden="true"><use href="#i-mark"/></svg><b>Jarvis</b><span class="mono">12 CHATS</span></div>
+                  <div class="p-new"><svg><use href="#i-plus"/></svg>New task</div>
+                  <div class="p-dlabel"><span>Recent</span><span>7 days</span></div>
+                  <div class="p-drow"><span class="st run"></span><span>Invoice for Priya</span><time>Now</time></div>
+                  <div class="p-drow"><span class="st done"></span><span>Spotify playback</span><time>9:12</time></div>
+                  <div class="p-drow"><span class="st stop"></span><span>Wi-Fi settings</span><time>8:40</time></div>
+                  <div class="p-drow"><span class="st done"></span><span>New Chat</span><time>Yest.</time></div>
+                  <div class="p-drow"><span class="st done"></span><span>Reply to Priya</span><time>Yest.</time></div>
+                  <div class="p-dfoot">
+                    <div class="p-drow"><svg><use href="#i-history"/></svg><span>Task history</span></div>
+                    <div class="p-drow"><svg><use href="#i-gear"/></svg><span>Settings</span></div>
+                  </div>
+                </div>
+                <div class="p-drawer-scrim"></div>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+            <span class="callout" style="top:230px;left:28px" data-label="Status dots and times make duplicate titles distinguishable; the count replaces an unlabeled list.">1</span>
+            <span class="callout" style="top:404px;left:28px" data-label="New Chat becomes New task, matching what the product actually does.">2</span>
+          </div>
+          <figcaption class="shot-label"><i></i>Proposed</figcaption>
+        </figure>
+      </div>
+      <div class="notes">
+        <div>
+          <h4>WHAT’S WRONG NOW</h4>
+          <ul>
+            <li>All rows are identical: same icon, same 14 sp weight, no time or outcome. “New Chat” appears twice with no way to tell them apart.</li>
+            <li>“New Chat” is a 56 dp, 28 dp-radius pill with an icon at the start: a primary action styled as a secondary one.</li>
+            <li>The drawer is 300 dp and purely a list; settings and task history are only reachable from elsewhere.</li>
+          </ul>
+        </div>
+        <div class="fix">
+          <h4>WHAT CHANGES</h4>
+          <ul>
+            <li>“New task” is the one dark action; sessions group under Recent with status and time.</li>
+            <li>Footer carries the two destinations the drawer should own.</li>
+            <li>10.5 sp rows with 8/6 dp padding and ellipsis, not full-width 14 sp lines.</li>
+          </ul>
+        </div>
+      </div>
+    </article>

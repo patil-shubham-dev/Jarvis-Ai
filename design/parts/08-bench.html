@@ -1,0 +1,112 @@
+</section>
+
+<section class="section" id="bench">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>The components that carry trust.</h2>
+      <p>Four controls appear at the moments where the user has to decide something. They are compared at the same scale, current against proposed, because a bad button on an approval card matters more than a bad button anywhere else.</p>
+    </div>
+
+    <div class="section-body bench">
+      <div class="bench-item">
+        <h3>Approval actions</h3>
+        <p class="why">The three choices on every approval, weighted by consequence.</p>
+        <div class="bench-pair">
+          <div class="bench-frame">
+            <span class="tag">CURRENT</span>
+            <div style="display:flex;align-items:center;gap:4px;margin-top:20px">
+              <span style="color:#f86607;font-size:9px;font-weight:500;padding:0 6px">Edit</span>
+              <span style="flex:1"></span>
+              <span style="height:34px;padding:0 10px;display:inline-flex;align-items:center;border:1px solid #f86607;border-radius:17px;color:#f86607;font-size:9px;font-weight:500">Cancel</span>
+              <span style="height:34px;padding:0 12px;display:inline-flex;align-items:center;background:#f86607;border-radius:17px;color:#f7f5f0;font-size:9px;font-weight:500">Approve</span>
+            </div>
+            <p style="margin:14px 0 0;font-size:9px;color:#6b6560;line-height:1.5">Edit is a text link. Cancel and Approve share the same amber. The labels do not say what is approved.</p>
+          </div>
+          <div class="bench-frame after">
+            <span class="tag">PROPOSED</span>
+            <div style="display:flex;align-items:center;gap:4px;margin-top:20px">
+              <span style="color:#5b554b;font-size:9px;padding:0 4px">Cancel</span>
+              <span style="flex:1"></span>
+              <span style="height:30px;padding:0 9px;display:inline-flex;align-items:center;border:1px solid #dfd7c7;border-radius:7px;color:#201d18;font-size:8.5px;font-weight:500">Edit</span>
+              <span style="height:30px;padding:0 10px;display:inline-flex;align-items:center;background:#201d18;border-radius:7px;color:#f5f1e8;font-size:8.5px;font-weight:500">Approve &amp; send</span>
+            </div>
+            <p style="margin:14px 0 0;font-size:9px;color:#5b554b;line-height:1.5">Cancel recedes, Edit is a real target, and the primary names the outcome. One dark action per card.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bench-item">
+        <h3>Overlay Stop</h3>
+        <p class="why">The control that must always be reachable while Jarvis drives another app.</p>
+        <div class="bench-pair">
+          <div class="bench-frame">
+            <span class="tag">CURRENT</span>
+            <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:26px">
+              <span style="padding:5px 7px;border:1px solid #e5e0d8;border-radius:8px;background:#fff;font-size:8px;color:#f86607">Pause</span>
+              <span style="padding:5px 7px;border:1px solid #e5e0d8;border-radius:8px;background:#fff;font-size:8px;color:#cc7a7a">Stop</span>
+            </div>
+            <p style="margin:20px 0 0;font-size:9px;color:#6b6560;line-height:1.5">≈ 28 dp tall, 6 dp apart, 12 sp text, no icons. Stop is the same weight as Pause.</p>
+          </div>
+          <div class="bench-frame after">
+            <span class="tag">PROPOSED</span>
+            <div style="display:flex;margin-top:18px;border:1px solid #dfd7c7;border-radius:8px;overflow:hidden;background:#fffdf7">
+              <span style="flex:1;height:44px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:9px;color:#201d18"><svg width="12" height="12"><use href="#i-pause"/></svg>Pause</span>
+              <span style="flex:1;height:44px;display:flex;align-items:center;justify-content:center;gap:5px;border-left:1px solid #dfd7c7;font-size:9px;font-weight:500;color:#9b3a34"><svg width="12" height="12"><use href="#i-stop"/></svg>Stop</span>
+            </div>
+            <p style="margin:20px 0 0;font-size:9px;color:#5b554b;line-height:1.5">44 dp rows, fixed halves, icon plus word, Stop in danger colour with its own region.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bench-item">
+        <h3>Delete confirmation</h3>
+        <p class="why">What the dialog says before a task record and its screenshot are removed.</p>
+        <div class="bench-pair">
+          <div class="bench-frame">
+            <span class="tag">CURRENT</span>
+            <div class="cu-dialog">
+              <b>Delete this task?</b>
+              <p>The record and any saved screenshot are deleted from this device.</p>
+              <div class="acts"><span>Cancel</span><span>Delete</span></div>
+            </div>
+          </div>
+          <div class="bench-frame after">
+            <span class="tag">PROPOSED</span>
+            <div class="pb-dialog">
+              <div class="count">1 TASK · 1 SCREENSHOT</div>
+              <b>Delete “Send invoice to Priya”?</b>
+              <p>This removes the task record and its saved screenshot from this device. It cannot be undone.</p>
+              <div class="acts"><span class="danger">Cancel</span><span class="safe">Delete</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bench-item">
+        <h3>Settings row</h3>
+        <p class="why">The repeated unit of the settings screen.</p>
+        <div class="bench-pair">
+          <div class="bench-frame">
+            <span class="tag">CURRENT</span>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:16px;padding:8px 2px">
+              <svg width="15" height="15" style="color:#6b6560"><use href="#i-access"/></svg>
+              <div style="flex:1"><div style="font-size:10px;font-weight:500;color:#2c2c2c">Accessibility</div><div style="font-size:8px;color:#6b6560">Required for device control</div></div>
+              <span style="padding:1px 4px;border-radius:4px;background:rgba(125,170,125,.18);color:#7daa7d;font-size:6.5px;font-weight:600">ACTIVE</span>
+              <span style="width:30px;height:17px;border-radius:9px;background:#7daa7d;position:relative"><i style="position:absolute;top:2px;right:2px;width:13px;height:13px;border-radius:50%;background:#fff"></i></span>
+            </div>
+            <p style="margin:16px 0 0;font-size:9px;color:#6b6560;line-height:1.5">Two indicators for one state (badge and switch), a second green accent, and a 17 dp switch.</p>
+          </div>
+          <div class="bench-frame after">
+            <span class="tag">PROPOSED</span>
+            <div class="p-set-row" style="margin-top:8px;min-height:52px">
+              <div class="txt"><b>Accessibility</b><span>Required for device control</span></div>
+              <span class="val" style="color:#3f6b45">Active</span>
+              <span class="p-sw on"></span>
+            </div>
+            <p style="margin:16px 0 0;font-size:9px;color:#5b554b;line-height:1.5">One state, stated once in words, plus a 36 × 21 dp amber switch. Icon only where it adds meaning.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

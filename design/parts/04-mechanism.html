@@ -1,0 +1,246 @@
+<section class="section" id="mechanism">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>One task.<br>One trace.</h2>
+      <p>Right now, work is narrated into the chat: “Opening WhatsApp…” typed one character at a time, progress that scrolls away, controls that move between screens. The improved mechanism is a single task state, drawn at three sizes and closed with a receipt. The screens further down use it.</p>
+    </div>
+
+    <div class="section-body">
+      <div class="mech">
+
+        <div class="mech-block">
+          <div class="mech-block-head">
+            <span class="idx">01</span>
+            <h3>Anatomy of the strip</h3>
+            <p>Every running task is one component. It is not a chat message, and it does not type itself out.</p>
+          </div>
+
+          <div class="mech-anatomy">
+            <div class="ana-shell">
+              <div class="ana-chrome"><i></i><span>CHAT · 360 DP</span><span>LIVE TASK</span><span>0:14</span></div>
+              <div class="ana-task">
+                <span class="ana-mark" style="top:-10px;left:18px">1</span>
+                <span class="ana-mark" style="top:45px;left:-10px">2</span>
+                <span class="ana-mark" style="bottom:57px;left:-10px">3</span>
+                <span class="ana-mark" style="bottom:-10px;left:18px">4</span>
+                <span class="ana-mark" style="top:-10px;right:14px">5</span>
+                <span class="ana-mark" style="bottom:-10px;right:14px">6</span>
+
+                <div class="ana-row1">
+                  <span class="live"></span>
+                  <b>Invoice to Priya</b>
+                  <span class="ana-tag">WHATSAPP</span>
+                  <span class="sp"></span>
+                  <span class="time">0:14</span>
+                </div>
+                <div class="ana-now"><span class="k">NOW</span><span class="t">Reading your chat with Priya</span></div>
+                <div class="ana-next">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-lock"/></svg>
+                  <span>Holds for approval before sending</span>
+                </div>
+                <div class="ana-trace"><i style="width:40%"></i><em style="left:40%"></em></div>
+                <div class="ana-foot">
+                  <span class="count">2 OF 5</span>
+                  <span class="ana-ticks"><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i></span>
+                  <span class="ana-actions">
+                    <span class="ana-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-pause"/></svg>Pause</span>
+                    <span class="ana-btn danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-stop"/></svg>Stop</span>
+                  </span>
+                </div>
+              </div>
+              <p class="ana-caption">Ink on paper at 15 sp, one hairline, one live mark. The trace is the only moving part; text changes in place, once per state.</p>
+            </div>
+
+            <ol class="ana-key">
+              <li><span class="n">1</span><span><b>Task and app.</b> “Invoice to Priya”, in WhatsApp. The user sees what is being done, not which model is running.</span></li>
+              <li><span class="n">2</span><span><b>Now, and what comes next.</b> The current action in plain language; the hold is announced before it arrives, so approval is never a surprise.</span></li>
+              <li><span class="n">3</span><span><b>The trace.</b> Progress only, never ornament. The dot is the live edge, and it stops moving when the task holds.</span></li>
+              <li><span class="n">4</span><span><b>Position.</b> “2 of 5” plus five ticks: the plan as a shape, not a paragraph. A four-character answer to “how much longer?”</span></li>
+              <li><span class="n">5</span><span><b>Time.</b> A machine fact in mono, next to position. It updates at state changes, not every frame.</span></li>
+              <li><span class="n">6</span><span><b>Pause and Stop.</b> Fixed places, never moving. Stop is separated, in danger colour, and 48 dp in the product.</span></li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="mech-block">
+          <div class="mech-block-head">
+            <span class="idx">02</span>
+            <h3>The states it can be in</h3>
+            <p>Six states, one finish line. Approval and privacy hold in place; Stop and failure end early. Every ending gets the same receipt.</p>
+          </div>
+
+          <div class="flow">
+            <div class="flow-step done">
+              <span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><use href="#i-check"/></svg></span>
+              <b>Asked</b>
+              <span>One task at a time. A second request waits its turn.</span>
+              <span class="state">INTENT</span>
+            </div>
+            <div class="flow-step done">
+              <span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><use href="#i-check"/></svg></span>
+              <b>Planned</b>
+              <span>Steps are named before they run. Five in this case.</span>
+              <span class="state">PLAN</span>
+            </div>
+            <div class="flow-step live">
+              <span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-spark"/></svg></span>
+              <b>Working</b>
+              <span>Current step, trace, elapsed time, Pause and Stop. Pause freezes it in place.</span>
+              <span class="state">LIVE</span>
+            </div>
+            <div class="flow-step paused">
+              <span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-pause"/></svg></span>
+              <b>Paused</b>
+              <span>The trace stops where it is. Resume returns to the same step, not the start.</span>
+              <span class="state">PAUSED</span>
+            </div>
+            <div class="flow-step hold">
+              <span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-lock"/></svg></span>
+              <b>Hold</b>
+              <span>Approval or privacy. The task waits in place.</span>
+              <span class="state">HELD</span>
+            </div>
+            <div class="flow-step">
+              <span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><use href="#i-check"/></svg></span>
+              <b>Done</b>
+              <span>A receipt: what happened, and what did not.</span>
+              <span class="state">END</span>
+            </div>
+          </div>
+
+          <div class="flow-exits">
+            <span class="exit"><span class="k">STOP</span><span><b>Ends where it is.</b> Receipt: “Stopped at step 3. Nothing was sent.”</span></span>
+            <span class="exit"><span class="k">FAIL</span><span><b>Names the step and the reason:</b> “Couldn’t find Priya. Nothing was sent.”</span></span>
+            <span class="exit"><span class="k">PRIVACY</span><span><b>Holds without resetting.</b> Resume continues at the same step, not from the start.</span></span>
+          </div>
+        </div>
+
+        <div class="mech-block">
+          <div class="mech-block-head">
+            <span class="idx">03</span>
+            <h3>One mechanism, three sizes</h3>
+            <p>The strip is the source of truth. Chat pins it, the overlay collapses it, and the expanded sheet opens it — same words, same controls.</p>
+          </div>
+
+          <div class="mech-variants">
+            <div class="variant">
+              <div class="variant-head"><h4>In chat</h4><span>AFTER THE REQUEST</span></div>
+              <div class="variant-stage">
+                <div class="mv-strip">
+                  <div class="mv-head">
+                    <span class="mv-live"></span><b>Invoice to Priya</b><span class="mv-tag">WHATSAPP</span><span class="mv-time">0:14</span>
+                  </div>
+                  <div class="mv-body">
+                    <div class="mv-now"><span class="k">NOW</span><span class="t">Reading your chat with Priya</span></div>
+                    <div class="mv-next">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-lock"/></svg>
+                      <span>Holds for approval before sending</span>
+                    </div>
+                  </div>
+                  <div class="mv-trace"><i style="width:40%"></i><em style="left:40%"></em></div>
+                  <div class="mv-foot">
+                    <span class="mv-count">2 OF 5</span>
+                    <span class="mv-acts">
+                      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-pause"/></svg>Pause</span>
+                      <span class="stop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-stop"/></svg>Stop</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <p class="variant-note">Pinned under the header. It survives scrolling, and the composer becomes Stop instead of inviting a second task.</p>
+            </div>
+
+            <div class="variant">
+              <div class="variant-head"><h4>Over another app</h4><span>WHILE WORKING</span></div>
+              <div class="variant-stage">
+                <div class="mv-overlay">
+                  <div class="mv-ghost">
+                    <div class="bar"></div>
+                    <div class="block"></div>
+                    <div class="row"><i></i><i></i><i></i></div>
+                  </div>
+                  <div class="mv-panel">
+                    <div class="mv-p-head"><span class="live"></span><b>Invoice to Priya</b><span class="mv-tag">WHATSAPP</span><span class="count">2 / 5</span></div>
+                    <div class="mv-p-now">
+                      <span class="k">NOW</span>
+                      <span class="t">Reading your chat with Priya</span>
+                      <span class="next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-lock"/></svg>Approval before sending</span>
+                    </div>
+                    <div class="mv-p-trace"><i style="width:40%"></i></div>
+                    <div class="mv-p-actions">
+                      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-pause"/></svg>Pause</span>
+                      <span class="stop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-stop"/></svg>Stop</span>
+                    </div>
+                    <div class="mv-p-foot"><span>SCREEN READ, NOT RECORDED</span><span>0:14</span></div>
+                  </div>
+                  <div class="mv-orb"><span class="ring"></span></div>
+                </div>
+              </div>
+              <p class="variant-note">Collapsed to the current step at 258 dp. The orb becomes a small anchor, not a second progress display.</p>
+            </div>
+
+            <div class="variant">
+              <div class="variant-head"><h4>Expanded</h4><span>ON TAP OR AT A HOLD</span></div>
+              <div class="variant-stage">
+                <div class="mv-sheet">
+                  <div class="mv-sheet-head">
+                    <span class="live"></span><b>Invoice to Priya</b><span class="mv-tag">WHATSAPP</span><span class="count">2 / 5</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-chev"/></svg>
+                  </div>
+                  <div class="mv-steps">
+                    <div class="mv-step done"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><use href="#i-check"/></svg></span><span>Opened WhatsApp</span><span class="t">00:03</span></div>
+                    <div class="mv-step done"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><use href="#i-check"/></svg></span><span>Found Priya</span><span class="t">00:08</span></div>
+                    <div class="mv-step now"><span class="dot"></span><span>Reading your chat with Priya</span><span class="t">NOW</span></div>
+                    <div class="mv-step hold"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-lock"/></svg></span><span>Approval before sending</span><span class="t">HOLD</span></div>
+                    <div class="mv-step"><span class="dot"></span><span>Send the message</span><span class="t">NEXT</span></div>
+                  </div>
+                  <div class="mv-sheet-actions">
+                    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-pause"/></svg>Pause</span>
+                    <span class="stop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-stop"/></svg>Stop task</span>
+                  </div>
+                  <div class="mv-safe">SCREEN READ, NOT RECORDED · 0:14 ELAPSED</div>
+                </div>
+              </div>
+              <p class="variant-note">Opened on tap, or automatically when a hold or failure needs explaining. Five rows, not a second window.</p>
+            </div>
+
+            <div class="variant">
+              <div class="variant-head"><h4>Finished</h4><span>EVERY ENDING</span></div>
+              <div class="variant-stage">
+                <div class="mv-receipt">
+                  <div class="mv-rhead">
+                    <span class="mv-rok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><use href="#i-check"/></svg></span>
+                    <b>Message sent to Priya</b>
+                    <span class="at">0:42</span>
+                  </div>
+                  <p>Five steps completed. Jarvis opened WhatsApp, found the chat, and sent the message you approved.</p>
+                  <div class="mv-rmeta"><span>5 STEPS</span><span>0:42</span><span>APPROVED ONCE</span></div>
+                  <div class="mv-ractions"><span class="go">View steps</span><span>New task</span></div>
+                </div>
+              </div>
+              <p class="variant-note">Done, stopped, and failed all end here — one card in the thread, with one plain sentence about what did not happen.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mech-block">
+          <div class="mech-block-head">
+            <span class="idx">04</span>
+            <h3>The rules behind it</h3>
+            <p>These are the constraints that make the three sizes one mechanism instead of three drawings.</p>
+          </div>
+
+          <div class="mech-rules">
+            <div class="rule"><span class="n">01</span><b>One task at a time.</b><p>The composer becomes Stop while a task runs. A second request waits instead of colliding with the first.</p></div>
+            <div class="rule"><span class="n">02</span><b>Steps are named, not narrated.</b><p>No typing effect, no chat messages per step. The strip changes once per state, in place.</p></div>
+            <div class="rule"><span class="n">03</span><b>A hold is not a restart.</b><p>Approval and privacy pause the task where it stands. Resuming continues at the same step.</p></div>
+            <div class="rule"><span class="n">04</span><b>Stop is a place, not a word.</b><p>Same corner in every surface and state, 48 dp, separated from Pause, wearing the same icon.</p></div>
+            <div class="rule"><span class="n">05</span><b>Every ending leaves a receipt.</b><p>Done, stopped, failed: one card, one sentence, what happened and what did not. It stays in the thread.</p></div>
+            <div class="rule"><span class="n">06</span><b>The strip is the source of truth.</b><p>Chat, overlay, expanded sheet, and the notification fallback render the same task state. No duplicate progress streams.</p></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>

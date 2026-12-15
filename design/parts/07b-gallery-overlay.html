@@ -1,0 +1,174 @@
+    <article class="surface" data-group="overlay">
+      <div class="surface-head">
+        <div>
+          <h3>Approval card</h3>
+          <div class="surface-where">overlay_intervention.xml · ApprovalGate · NotificationApprovalPresenter fallback</div>
+        </div>
+        <div class="scores"><span class="from">6.4</span><span class="arrow">→</span><span class="to">9.0</span><span class="delta">+2.6</span></div>
+      </div>
+      <div class="pair">
+        <figure class="shot current">
+          <div class="phone" role="img" aria-label="Current approval card: white 24 dp card over WhatsApp, orange header Jarvis needs your approval, bold title, details, editable message box, and Edit, Cancel, Approve buttons.">
+            <span class="punch"></span>
+            <div class="screen current">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <div class="c-card-stage">
+                <div class="c-card-under"><div class="bar"></div><div class="block"></div><div class="bar" style="width:60%"></div><div class="bar" style="width:46%"></div></div>
+                <div class="c-approval">
+                  <div class="head">JARVIS NEEDS YOUR APPROVAL</div>
+                  <h5>Send WhatsApp message</h5>
+                  <p>To Priya: “Thanks, the invoice is attached.”</p>
+                  <div class="input">Thanks Priya, the invoice is attached. Let me know if anything’s missing.</div>
+                  <div class="acts"><span class="edit">Edit</span><span class="sp"></span><span class="cancel">Cancel</span><span class="approve">Approve</span></div>
+                </div>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+            <span class="callout" style="top:55px;right:-26px" data-label="The header is 12 sp amber at 2.8:1, the least readable text in the most consequential card.">1</span>
+            <span class="callout" style="top:130px;right:-26px" data-label="No app, no recipient, no scope. “Approve” could mean once or forever; the gate is one-time but the card never says so.">2</span>
+            <span class="callout" style="top:190px;right:-26px" data-label="Edit is a tiny text button; Approve is the filled, largest control.">3</span>
+          </div>
+          <figcaption class="shot-label"><i></i>Current</figcaption>
+        </figure>
+
+        <figure class="shot proposed">
+          <div class="phone" role="img" aria-label="Proposed approval card: a signed-slip style card with a locked header and one-time tag, serif question, WhatsApp target chip with package name, scope sentence, labeled message field, and Cancel, Edit, Approve and send actions.">
+            <span class="punch"></span>
+            <div class="screen proposed">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <div class="c-card-stage" style="background:#f2ede2">
+                <div class="c-card-under"><div class="bar"></div><div class="block"></div><div class="bar" style="width:60%"></div><div class="bar" style="width:46%"></div></div>
+                <div class="p-approval">
+                  <div class="p-ap-head">
+                    <span class="lock"><svg><use href="#i-lock"/></svg></span>
+                    <b>Jarvis needs approval</b>
+                    <span class="once">ONE-TIME</span>
+                  </div>
+                  <div class="p-ap-body">
+                    <h5>Send this WhatsApp message?</h5>
+                    <div class="p-ap-target">
+                      <span class="app"><svg><use href="#i-chat"/></svg></span>
+                      <div><b>WhatsApp</b><span>Priya · chat</span></div>
+                      <span class="pkg">com.whatsapp</span>
+                    </div>
+                    <p class="p-ap-what">Jarvis will open this chat and send the message below. Nothing else in the app will be touched.</p>
+                    <div class="p-ap-input"><span class="lbl">MESSAGE</span>Thanks Priya, the invoice is attached. Let me know if anything’s missing.</div>
+                  </div>
+                  <div class="p-ap-foot">
+                    <span class="p-ap-scope">Applies to this action only. No auto-approve.</span>
+                    <div class="acts">
+                      <span class="cancel">Cancel</span>
+                      <span class="edit">Edit</span>
+                      <span class="go">Approve &amp; send</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+            <span class="callout" style="top:55px;right:-26px" data-label="The header names the authority and the scope: one-time, no timeout, no always-allow.">1</span>
+            <span class="callout" style="top:150px;right:-26px" data-label="The target chip shows app, recipient, and package, so the user can catch a wrong app or contact.">2</span>
+            <span class="callout" style="top:300px;right:-26px" data-label="The primary action names the outcome: Approve and send. Edit is a peer, Cancel is a quiet text action.">3</span>
+          </div>
+          <figcaption class="shot-label"><i></i>Proposed</figcaption>
+        </figure>
+      </div>
+      <div class="notes">
+        <div>
+          <h4>WHAT’S WRONG NOW</h4>
+          <ul>
+            <li>The card is the product’s consent moment, but it shows no app, no package, no recipient, and no statement that approval is one-time.</li>
+            <li>Header 12 sp amber at 2.8:1; the title is 18 sp medium; the details 14 sp. The hierarchy puts the label above the question.</li>
+            <li>“Approve” is generic. It should name what happens next, and the safer option (Edit) is visually weakest.</li>
+            <li>The editable field has no label, so it is unclear whether the text is the message or a note to Jarvis.</li>
+          </ul>
+        </div>
+        <div class="fix">
+          <h4>WHAT CHANGES</h4>
+          <ul>
+            <li>A locked header with a one-time tag, then a serif question as the title.</li>
+            <li>A target chip with app, recipient, and package; a scope sentence; a labeled message field.</li>
+            <li>Cancel · Edit · Approve &amp; send, with the footnote “Applies to this action only.”</li>
+            <li>The notification fallback keeps the same three choices; the card is the source of truth.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <article class="surface" data-group="overlay">
+      <div class="surface-head">
+        <div>
+          <h3>Privacy pause card</h3>
+          <div class="surface-where">overlay_intervention.xml · SensitiveScreenDetector · ApprovalGate.requestPrivacyResume</div>
+        </div>
+        <div class="scores"><span class="from">6.6</span><span class="arrow">→</span><span class="to">8.9</span><span class="delta">+2.3</span></div>
+      </div>
+      <div class="pair">
+        <figure class="shot current">
+          <div class="phone" role="img" aria-label="Current privacy pause: a white card over a banking screen with orange header Privacy pause, title I stopped reading this screen, a long details paragraph, Stop task and Resume buttons.">
+            <span class="punch"></span>
+            <div class="screen current">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <div class="c-card-stage">
+                <div class="c-card-under"><div class="bar"></div><div class="block" style="border-style:solid;background:#e9e2d6"></div><div class="bar" style="width:52%"></div></div>
+                <div class="c-approval">
+                  <div class="head">PRIVACY PAUSE</div>
+                  <h5>I stopped reading this screen</h5>
+                  <p>Banking app detected.<br><br>Finish this step yourself, then choose Resume. I will re-read the screen and continue from where you are.</p>
+                  <div class="acts"><span class="sp"></span><span class="cancel">Stop task</span><span class="approve">Resume</span></div>
+                </div>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+          </div>
+          <figcaption class="shot-label"><i></i>Current</figcaption>
+        </figure>
+
+        <figure class="shot proposed">
+          <div class="phone" role="img" aria-label="Proposed privacy pause: a card with a red lock header, the title I stopped reading this screen, a plain reason, a step instruction, Stop task and Resume buttons, and a footer stating no screenshot or text was stored.">
+            <span class="punch"></span>
+            <div class="screen proposed">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <div class="c-card-stage" style="background:#f2ede2">
+                <div class="c-card-under"><div class="bar"></div><div class="block" style="border-style:solid;background:#e9e2d6"></div><div class="bar" style="width:52%"></div></div>
+                <div class="p-privacy">
+                  <div class="p-pr-head"><span class="lock"><svg><use href="#i-lock"/></svg></span><b>Privacy pause</b><span class="mono">SCREEN NOT CAPTURED</span></div>
+                  <div class="p-pr-body">
+                    <h5>I stopped reading this screen</h5>
+                    <p>Banking details are visible. Nothing was captured, and I will not read the screen again until you resume.</p>
+                    <div class="step">Finish this step in your bank app, then resume. I’ll re-read the screen and continue from wherever you left off.</div>
+                  </div>
+                  <div class="p-pr-foot">
+                    <span class="stop">Stop task</span>
+                    <span class="resume"><svg><use href="#i-play"/></svg>Resume</span>
+                  </div>
+                  <div class="p-pr-capture"><svg><use href="#i-shield"/></svg>No screenshot · no accessibility text stored · not uploaded</div>
+                </div>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+            <span class="callout" style="top:110px;right:24px" data-label="The header states the guarantee up front: the screen was not captured.">1</span>
+            <span class="callout" style="top:300px;left:28px" data-label="Resume is primary and named; Stop task is outlined and separated. The footer repeats the privacy facts.">2</span>
+          </div>
+          <figcaption class="shot-label"><i></i>Proposed</figcaption>
+        </figure>
+      </div>
+      <div class="notes">
+        <div>
+          <h4>WHAT’S WRONG NOW</h4>
+          <ul>
+            <li>The card technically explains the pause, but the reason is a bare “Banking app detected” and the guarantee (nothing captured) is never stated.</li>
+            <li>Header amber on white at 2.8:1; the paragraph is one long block with a manual line break.</li>
+            <li>Resume is filled amber with cream text at 2.8:1, while the safe exit (Stop task) is outlined in the same amber.</li>
+          </ul>
+        </div>
+        <div class="fix">
+          <h4>WHAT CHANGES</h4>
+          <ul>
+            <li>A lock header that names the guarantee, a plain reason sentence, and a boxed next step.</li>
+            <li>Stop task outlined in danger, Resume filled ink with a play glyph.</li>
+            <li>A footer that restates: no screenshot, no text stored, nothing uploaded.</li>
+          </ul>
+        </div>
+      </div>
+    </article>

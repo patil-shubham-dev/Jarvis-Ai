@@ -1,0 +1,154 @@
+{
+  "name": "Jarvis AI — The Quiet Operator",
+  "version": "1.0.0",
+  "date": "2026-12-10",
+  "description": "Design tokens for the proposed Jarvis Android interface. Board tokens style the review document; phone tokens style the app reconstructions.",
+  "sources": {
+    "reviewBoard": "design/jarvis-ui-review.html",
+    "phoneStyles": "design/screens-base.css",
+    "operationsStyles": "design/screens-ops.css",
+    "mechanismStyles": "design/screens-mechanism.css"
+  },
+  "board": {
+    "color": {
+      "bg": "#e7e0d1",
+      "paper": "#f7f3ea",
+      "panel": "#f1ebde",
+      "ink": "#211e18",
+      "sub": "#5b554b",
+      "muted": "#6e675d",
+      "line": "#d6ccb9",
+      "lineStrong": "#bdb19c",
+      "accent": "#a8430b",
+      "accentSoft": "#c45a22",
+      "good": "#3f6b45",
+      "warn": "#8a5a12",
+      "bad": "#9b3a34"
+    }
+  },
+  "phone": {
+    "current": {
+      "paper": "#f7f5f0",
+      "surface": "#fdfcfa",
+      "raised": "#ffffff",
+      "card": "#f5f2ec",
+      "ink": "#2c2c2c",
+      "sub": "#6b6560",
+      "hint": "#9a9490",
+      "accent": "#f86607",
+      "accentSoft": "#ff8425",
+      "line": "#e5e0d8",
+      "good": "#7daa7d",
+      "warn": "#d4a050",
+      "bad": "#cc7a7a"
+    },
+    "proposed": {
+      "paper": "#f5f1e8",
+      "surface": "#fbf8f1",
+      "raised": "#fffdf7",
+      "card": "#ede7da",
+      "ink": "#201d18",
+      "sub": "#5b554b",
+      "hint": "#6e675d",
+      "accent": "#a8430b",
+      "line": "#dfd7c7",
+      "good": "#3f6b45",
+      "warn": "#8a5a12",
+      "bad": "#9b3a34"
+    },
+    "role": {
+      "paper": "App background. Warm, low-glare, not pure white.",
+      "raised": "Cards, panels, and the task strip.",
+      "ink": "Primary text and primary filled actions.",
+      "sub": "Secondary text that must still pass AA.",
+      "hint": "Metadata and mono labels; proposed replacement for low-contrast grey.",
+      "accent": "Signal only: live dot, current step, hold, trace. Never a large fill.",
+      "line": "Hairline separation. Prefer this over nested card shadows."
+    }
+  },
+  "typography": {
+    "families": {
+      "serif": "Georgia, 'Times New Roman', serif",
+      "sans": "'Segoe UI Variable Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+      "mono": "'Cascadia Mono', Consolas, 'Courier New', monospace"
+    },
+    "use": {
+      "serif": "Rare, human moments: approval question, empty-state lines.",
+      "sans": "All operational text and controls.",
+      "mono": "Step counters, elapsed time, package names, state labels."
+    },
+    "phoneScale": {
+      "body": "11.5–12 px",
+      "secondary": "9.5–10.5 px",
+      "metadata": "7.5–8.5 px",
+      "taskTitle": "12.5 px",
+      "approvalQuestion": "18 px"
+    }
+  },
+  "shape": {
+    "phone": {
+      "width": 318,
+      "height": 690,
+      "screenRadius": 27
+    },
+    "radii": {
+      "card": "10–12 px",
+      "control": "7–8 px",
+      "tag": "3–4 px"
+    },
+    "hitTarget": {
+      "minimum": 48,
+      "unit": "dp",
+      "note": "Every action, including overlay Pause and Stop, meets 48 dp."
+    }
+  },
+  "spacing": {
+    "screenGutter": "12–18 px",
+    "cardPadding": "11–13 px",
+    "controlGap": "5–8 px",
+    "sectionGap": "16–26 px"
+  },
+  "mechanism": {
+    "principle": "One task state machine; one strip rendered at three sizes.",
+    "states": [
+      "intent",
+      "plan",
+      "live",
+      "paused",
+      "held",
+      "end"
+    ],
+    "exits": [
+      "done",
+      "stopped",
+      "failed"
+    ],
+    "scales": {
+      "chatStrip": "Inline strip above the thread; title, now, hold, progress, Pause and Stop.",
+      "overlayPanel": "Compact panel over another app; same fields, fixed 48 dp action bar.",
+      "expandedSheet": "Task sheet with named steps, per-step times, hold row, elapsed time, and task actions."
+    },
+    "endings": {
+      "done": "Receipt names what was done.",
+      "stopped": "Receipt names where it stopped and what did not happen.",
+      "failed": "Receipt names the failed step and what did not happen.",
+      "holding": "Not an ending. The task resumes at the same step after one-time approval."
+    },
+    "safety": {
+      "approval": "One-time, per action, fail-closed. No always-allow, no timeout auto-approve.",
+      "privacy": "Never read or type passwords, PINs, or OTPs. Sensitive screens are not captured. Local-only 7-day history.",
+      "controls": "Stop is always reachable; Pause/Resume never moves the other control."
+    }
+  },
+  "accessibility": {
+    "standard": "WCAG 2.2 AA",
+    "checks": [
+      "Body text reaches 4.5:1; the proposed sub and hint colours replace the current failing greys.",
+      "Primary buttons are ink on paper, not white on amber.",
+      "All interactive targets are at least 48 dp with visible labels.",
+      "State is never carried by colour alone: icon, word, and position repeat it.",
+      "Focus order follows the strip: title, current step, hold, progress, Pause, Stop.",
+      "Motion is limited to the live dot and trace; reduced motion stops both."
+    ]
+  }
+}

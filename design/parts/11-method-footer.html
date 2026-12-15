@@ -1,0 +1,91 @@
+<section class="section" id="method">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>How this was made.</h2>
+      <p>Every screen here was reconstructed from the source, not from memory. The board is one static HTML file with its styles and logo inlined; it does not touch the Android build.</p>
+    </div>
+
+    <div class="section-body method">
+      <div>
+        <p><b>Skills applied.</b> <b>impeccable</b> for the design-director pass and the native Android guidance (Material structure, 48 dp targets, edge-to-edge, dark theme as a first-class scheme). Its context launcher could not download the engine on this machine, so I read the project context directly, as the skill instructs. <b>design-system</b> for token extraction and the ten-dimension audit. <b>unslop</b> for the nine-pass checklist: spacing, colour, icons, copy, type, layout, details, visuals, motion. <b>accessibility</b> for WCAG 2.2 AA: contrast, target size, labels, focus, motion.</p>
+        <p><b>What was read.</b> All 16 layout files, <code>colors.xml</code>, <code>themes.xml</code>, <code>strings.xml</code>, the drawables used by the shells, and the Kotlin that gives them behaviour: <code>MainActivity</code>, <code>SettingsActivity</code>, <code>TaskHistoryActivity</code> and its adapter, <code>ChatViewModel</code>, <code>OnboardingBottomSheet</code>, <code>JarvisOverlayService</code> (orb, intervention, timeline), and <code>JarvisOrbView</code>.</p>
+        <p><b>What is measured, what is judged.</b> Contrast ratios use the WCAG relative-luminance formula on the exact hex values. Scores are judgement against the rubric. The screens are HTML reconstructions at a 318 × 690 phone size; they are not emulator captures, and no running build was available to compare pixel for pixel.</p>
+        <p><b>What was not done.</b> No app code, resource, or build file was changed. No APK was installed. Nothing was pushed. The board is a design document first; adopting it means editing <code>app/src/main/res</code> and the activities, which is separate work.</p>
+      </div>
+      <div>
+        <h3 style="margin:0 0 10px;font-size:12px;color:var(--sub)">The deliverable</h3>
+        <ul class="file-list">
+          <li>Review board <span>design/jarvis-ui-review.html</span></li>
+          <li>Board &amp; reading styles <span>design/base.css · board.css</span></li>
+          <li>Phone screens <span>screens-base.css · screens-ops.css</span></li>
+          <li>Mechanism section <span>design/screens-mechanism.css</span></li>
+          <li>Build &amp; sources <span>design/build.mjs · design/parts/</span></li>
+          <li>Packaging <span>CSS + logo inlined into the board</span></li>
+          <li>Design tokens <span>design/design-tokens.json</span></li>
+          <li>Logo assets <span>design/assets/ (512 px · 192 px inline)</span></li>
+          <li>App source <span>unchanged</span></li>
+        </ul>
+        <p class="note" style="margin-top:16px"><b>Scope note.</b> “All pages” here means every screen and overlay the app defines: 4 activities, 1 bottom sheet, 1 dialog surface, 2 overlay windows, and the notification approval fallback. The fallback is a notification, not a layout, so it is described in the approval section rather than drawn as a phone. The mechanism section adds no surface: it explains the one task strip that the chat, overlay, and timeline each render.</p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div>
+      <div class="who"><img src="assets/jarvis-logo.png" alt="">Jarvis AI · Interface review</div>
+      <p>A design and audit artifact for the Android app on <code>feat/mobile-safety-gates</code>. Not a product change, not a build, and not a substitute for testing on a device.</p>
+    </div>
+    <div class="meta">
+      2026-12-10<br>
+      16 surfaces · 6 states · 4 skills<br>
+      0 app files changed · nothing pushed
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var modeButtons = document.querySelectorAll('.mode button');
+  modeButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.body.dataset.view = btn.dataset.mode;
+      modeButtons.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+    });
+  });
+
+  var filters = document.querySelectorAll('.filter');
+  var surfaces = document.querySelectorAll('.surface');
+  filters.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var group = btn.dataset.filter;
+      filters.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+      surfaces.forEach(function (s) {
+        s.hidden = group !== 'all' && s.dataset.group !== group;
+      });
+    });
+  });
+
+  var links = document.querySelectorAll('.toc a');
+  var sections = [];
+  links.forEach(function (a) {
+    var el = document.querySelector(a.getAttribute('href'));
+    if (el) sections.push({ link: a, el: el });
+  });
+  if ('IntersectionObserver' in window) {
+    var obs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        links.forEach(function (a) { a.classList.remove('active'); });
+        var hit = sections.filter(function (s) { return s.el === e.target; })[0];
+        if (hit) hit.link.classList.add('active');
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    sections.forEach(function (s) { obs.observe(s.el); });
+  }
+})();
+</script>
+</body>
+</html>
