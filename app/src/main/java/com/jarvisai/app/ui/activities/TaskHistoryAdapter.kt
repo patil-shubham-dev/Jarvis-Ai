@@ -1,5 +1,6 @@
 package com.jarvisai.app.ui.activities
 
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
@@ -62,13 +63,15 @@ class TaskHistoryAdapter(
             }
 
             val (label, colorRes) = when (entry.status) {
-                TaskHistoryEntity.STATUS_COMPLETED -> "Done" to R.color.status_success
-                TaskHistoryEntity.STATUS_RUNNING -> "Running" to R.color.status_info
-                TaskHistoryEntity.STATUS_STOPPED -> "Stopped" to R.color.status_warning
-                else -> "Failed" to R.color.status_error
+                TaskHistoryEntity.STATUS_COMPLETED -> "Done" to R.color.good
+                TaskHistoryEntity.STATUS_RUNNING -> "Running" to R.color.accent
+                TaskHistoryEntity.STATUS_STOPPED -> "Stopped" to R.color.warn
+                else -> "Failed" to R.color.bad
             }
+            val statusColor = ContextCompat.getColor(binding.root.context, colorRes)
             binding.textStatus.text = label
-            binding.textStatus.setTextColor(ContextCompat.getColor(binding.root.context, colorRes))
+            binding.textStatus.setTextColor(statusColor)
+            binding.statusDot.backgroundTintList = ColorStateList.valueOf(statusColor)
             binding.btnDelete.setOnClickListener { onDelete(entry) }
 
             thumbJob?.cancel()

@@ -1,79 +1,113 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Splash: the mark as a tile, the wordmark at its own size, one trace.
+  No glow, no wide tracking, no hidden status line.
+-->
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_main">
+    android:background="@color/paper">
 
-    <!-- Warm amber radial glow behind logo -->
-    <View
-        android:id="@+id/viewGlow"
-        android:layout_width="260dp"
-        android:layout_height="260dp"
-        android:background="@drawable/bg_radial_glow"
-        app:layout_constraintTop_toTopOf="parent"
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        android:layout_marginBottom="48dp" />
-
-    <!-- Jarvis logo -->
-    <ImageView
-        android:id="@+id/imgLogo"
-        android:layout_width="120dp"
-        android:layout_height="120dp"
-        android:src="@drawable/ic_jarvis_logo"
-        android:contentDescription="@string/app_name"
+        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toTopOf="@+id/textAppName"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintVertical_chainStyle="packed"
-        android:layout_marginBottom="24dp" />
+        app:layout_constraintVertical_bias="0.42">
+
+        <FrameLayout
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:background="@drawable/bg_splash_mark">
+
+            <ImageView
+                android:id="@+id/imgLogo"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/app_name"
+                android:src="@drawable/ic_jarvis_logo" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/textAppName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_20"
+            android:fontFamily="serif"
+            android:text="@string/chat_wordmark"
+            android:textColor="@color/ink"
+            android:textSize="31sp" />
+
+        <FrameLayout
+            android:layout_width="120dp"
+            android:layout_height="7dp"
+            android:layout_marginTop="@dimen/space_16">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/hairline"
+                android:layout_gravity="center_vertical"
+                android:background="@color/line" />
+
+            <View
+                android:layout_width="6dp"
+                android:layout_height="6dp"
+                android:layout_gravity="center_vertical|end"
+                android:background="@drawable/bg_live_dot"
+                android:backgroundTint="@color/accent" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/textTagline"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_16"
+            android:text="@string/splash_tagline"
+            android:textAppearance="@style/TextAppearance.JarvisAI.Secondary"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/textAuthenticating"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_24"
+            android:fontFamily="monospace"
+            android:letterSpacing="0.06"
+            android:text="@string/authenticating"
+            android:textColor="@color/sub"
+            android:textSize="11sp"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <TextView
-        android:id="@+id/textAppName"
+        android:id="@+id/textVersion"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="@string/app_name"
-        android:textColor="@color/text_primary"
-        android:textSize="32sp"
-        android:letterSpacing="0.15"
-        android:fontFamily="serif"
-        app:layout_constraintTop_toBottomOf="@id/imgLogo"
-        app:layout_constraintBottom_toTopOf="@+id/textTagline"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        android:layout_marginBottom="8dp" />
-
-    <TextView
-        android:id="@+id/textTagline"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Your AI. Always ready."
-        android:textColor="@color/text_secondary"
-        android:textSize="14sp"
-        android:letterSpacing="0.08"
-        app:layout_constraintTop_toBottomOf="@id/textAppName"
-        app:layout_constraintBottom_toTopOf="@+id/textAuthenticating"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        android:layout_marginBottom="72dp" />
-
-    <TextView
-        android:id="@+id/textAuthenticating"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/authenticating"
-        android:textColor="@color/jarvis_primary"
-        android:textSize="12sp"
-        android:letterSpacing="0.12"
-        android:visibility="gone"
-        app:layout_constraintTop_toBottomOf="@id/textTagline"
+        android:layout_marginStart="@dimen/space_20"
+        android:layout_marginBottom="@dimen/space_20"
+        android:fontFamily="monospace"
+        android:textColor="@color/muted"
+        android:textSize="11sp"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        android:layout_marginBottom="80dp" />
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="@dimen/space_20"
+        android:layout_marginBottom="@dimen/space_20"
+        android:fontFamily="monospace"
+        android:text="@string/splash_byok"
+        android:textColor="@color/muted"
+        android:textSize="11sp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

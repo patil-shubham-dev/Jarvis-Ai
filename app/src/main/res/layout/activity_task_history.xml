@@ -3,26 +3,44 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_main"
+    android:background="@color/paper"
     android:orientation="vertical">
 
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/transparent"
-        app:title="Task History"
-        app:titleTextColor="@color/text_primary"
-        app:navigationIcon="@drawable/ic_arrow_back" />
+        android:background="@color/paper"
+        app:navigationIcon="@drawable/ic_arrow_back"
+        app:title="@string/history_task_title"
+        app:titleTextAppearance="@style/TextAppearance.JarvisAI.Headline"
+        app:titleTextColor="@color/ink" />
 
-    <TextView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingHorizontal="24dp"
-        android:paddingBottom="12dp"
-        android:text="Stored on this device only and deleted after 7 days."
-        android:textColor="@color/text_hint"
-        android:textSize="12sp" />
+        android:paddingHorizontal="@dimen/space_20"
+        android:paddingBottom="@dimen/space_12"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/history_kept_note"
+            android:textAppearance="@style/TextAppearance.JarvisAI.Caption" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/history_no_cloud"
+            android:textAppearance="@style/TextAppearance.JarvisAI.Meta" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/hairline"
+        android:background="@color/line" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -34,27 +52,42 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingBottom="16dp" />
+            android:paddingBottom="@dimen/space_16" />
 
-        <TextView
+        <LinearLayout
             android:id="@+id/textEmpty"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:gravity="center"
-            android:text="No task history yet."
-            android:textColor="@color/text_hint"
-            android:textSize="14sp"
-            android:visibility="gone" />
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/space_32"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="serif"
+                android:text="@string/history_empty_title"
+                android:textColor="@color/ink"
+                android:textSize="22sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_8"
+                android:gravity="center"
+                android:text="@string/history_empty_body"
+                android:textAppearance="@style/TextAppearance.JarvisAI.Secondary" />
+        </LinearLayout>
     </FrameLayout>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnClearAll"
-        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+        style="@style/Widget.JarvisAI.Button.Danger"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_margin="24dp"
-        android:text="Clear all history"
-        android:textColor="@color/status_error"
-        app:strokeColor="@color/status_error" />
+        android:layout_height="@dimen/touch_min"
+        android:layout_marginHorizontal="@dimen/space_20"
+        android:layout_marginBottom="@dimen/space_16"
+        android:text="@string/history_clear_all" />
 </LinearLayout>
