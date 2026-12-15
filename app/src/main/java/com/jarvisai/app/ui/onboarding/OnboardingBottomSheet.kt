@@ -97,25 +97,40 @@ class OnboardingBottomSheet : BottomSheetDialogFragment() {
     }
 
     private fun updateUiForStep() {
+        binding.textStepMeta.text = getString(
+            R.string.onboarding_step_of,
+            currentStep + 1,
+            STEP_COUNT
+        )
+        binding.textStepSection.setText(R.string.onboarding_section_permissions)
+        binding.btnStepSkip.setText(R.string.onboarding_skip)
+
         when (currentStep) {
             0 -> {
                 binding.imgStepIcon.setImageResource(R.drawable.ic_overlay)
-                binding.textStepTitle.text = "Floating Assistant"
-                binding.textStepDesc.text = "Jarvis needs overlay permission to appear smoothly over other apps when you need help."
-                binding.btnStepAction.text = "Grant Overlay Permission"
+                binding.textStepTitle.setText(R.string.onboarding_overlay_title)
+                binding.textStepDesc.setText(R.string.onboarding_overlay_desc)
+                binding.textStepNote.setText(R.string.onboarding_overlay_note)
+                binding.btnStepAction.setText(R.string.onboarding_overlay_action)
+                binding.textStepNext.setText(R.string.onboarding_overlay_next)
             }
             1 -> {
                 binding.imgStepIcon.setImageResource(R.drawable.ic_accessibility)
-                binding.textStepTitle.text = "System Actions"
-                binding.textStepDesc.text = "To allow Jarvis to read screen context or send messages for you, enable Accessibility Service."
-                binding.btnStepAction.text = "Enable Accessibility"
+                binding.textStepTitle.setText(R.string.onboarding_accessibility_title)
+                binding.textStepDesc.setText(R.string.onboarding_accessibility_desc)
+                binding.textStepNote.setText(R.string.onboarding_accessibility_note)
+                binding.btnStepAction.setText(R.string.onboarding_accessibility_action)
+                binding.textStepNext.setText(R.string.onboarding_accessibility_next)
             }
             2 -> {
-                binding.imgStepIcon.setImageResource(R.drawable.ic_settings)
-                binding.textStepTitle.text = "Add Your Brain"
-                binding.textStepDesc.text = "Jarvis is a smart interface. We need an API key (OpenAI, Anthropic, or Gemini) to give it intelligence."
-                binding.btnStepAction.text = "Configure API Key"
-                binding.btnStepSkip.text = "I'll do it later"
+                binding.imgStepIcon.setImageResource(R.drawable.ic_lock)
+                binding.textStepSection.setText(R.string.onboarding_section_api_key)
+                binding.textStepTitle.setText(R.string.onboarding_key_title)
+                binding.textStepDesc.setText(R.string.onboarding_key_desc)
+                binding.textStepNote.setText(R.string.onboarding_key_note)
+                binding.btnStepAction.setText(R.string.onboarding_key_action)
+                binding.btnStepSkip.setText(R.string.onboarding_skip_last)
+                binding.textStepNext.setText(R.string.onboarding_key_next)
             }
         }
         updateIndicators()
@@ -123,19 +138,22 @@ class OnboardingBottomSheet : BottomSheetDialogFragment() {
 
     private fun updateIndicators() {
         binding.rowStepIndicator.removeAllViews()
-        for (i in 0..2) {
-            val indicator = View(requireContext()).apply {
-                layoutParams = android.widget.LinearLayout.LayoutParams(
-                    if (i == currentStep) dpToPx(24) else dpToPx(8),
-                    dpToPx(8)
-                ).apply {
-                    marginEnd = dpToPx(6)
-                }
-                background = requireContext().getDrawable(
-                    if (i == currentStep) R.drawable.bg_badge_success else R.drawable.bg_badge
-                )
+        for (i in 0 until STEP_COUNT) {
+            val color = when {
+                i < currentStep -> R.color.good
+                i == currentStep -> R.color.accent
+                else -> R.color.line
             }
-            binding.rowStepIndicator.addView(indicator)
+            val segment = View(requireContext()).apply {
+                layoutParams = android.widget.LinearLayout.LayoutParams(0, dpToPx(3), 1f).apply {
+                    marginEnd = if (i == STEP_COUNT - 1) 0 else dpToPx(4)
+                }
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = dpToPx(2).toFloat()
+                    setColor(requireContext().getColor(color))
+                }
+            }
+            binding.rowStepIndicator.addView(segment)
         }
     }
 
@@ -158,5 +176,6 @@ class OnboardingBottomSheet : BottomSheetDialogFragment() {
 
     companion object {
         const val TAG = "OnboardingBottomSheet"
+        private const val STEP_COUNT = 3
     }
 }

@@ -1,42 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
     android:gravity="end"
-    android:padding="16dp">
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/gutter"
+    android:paddingVertical="@dimen/space_6">
 
     <com.google.android.material.card.MaterialCardView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        app:cardCornerRadius="16dp"
+        app:cardBackgroundColor="@color/card"
+        app:cardCornerRadius="@dimen/radius_card"
         app:cardElevation="0dp"
-        app:cardBackgroundColor="@color/bubble_user"
-        app:strokeColor="@color/divider"
-        app:strokeWidth="1dp">
+        app:strokeWidth="0dp">
 
         <TextView
             android:id="@+id/textMessage"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:maxWidth="280dp"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="12dp"
-            android:textColor="@color/text_primary"
-            android:textSize="15sp"
-            android:fontFamily="sans-serif"
-            android:lineSpacingExtra="3dp" />
+            android:maxWidth="300dp"
+            android:paddingHorizontal="@dimen/space_16"
+            android:paddingVertical="@dimen/space_12"
+            android:textAppearance="@style/TextAppearance.JarvisAI.Body"
+            android:textColor="@color/ink" />
     </com.google.android.material.card.MaterialCardView>
 
     <TextView
         android:id="@+id/textTimestamp"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="@color/text_hint"
-        android:textSize="9sp"
-        android:layout_marginTop="6dp"
-        android:alpha="0.6" />
+        android:layout_marginTop="@dimen/space_4"
+        android:layout_marginEnd="@dimen/space_4"
+        android:textAppearance="@style/TextAppearance.JarvisAI.Meta"
+        android:textSize="12sp" />
 
 </LinearLayout>

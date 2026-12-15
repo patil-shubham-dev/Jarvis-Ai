@@ -1,41 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Proactive suggestion: a real 48 dp target, not a 36 dp decoration. -->
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    app:cardCornerRadius="24dp"
-    app:cardElevation="4dp"
-    app:cardBackgroundColor="@color/bg_surface_elevated"
-    app:strokeColor="@color/divider"
-    app:strokeWidth="1dp"
     android:clickable="true"
     android:focusable="true"
-    android:foreground="?attr/selectableItemBackground">
+    android:foreground="?attr/selectableItemBackground"
+    app:cardBackgroundColor="@color/raised"
+    app:cardCornerRadius="@dimen/touch_min"
+    app:cardElevation="0dp"
+    app:strokeColor="@color/line_strong"
+    app:strokeWidth="@dimen/hairline">
 
     <LinearLayout
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
+        android:layout_height="@dimen/touch_min"
         android:gravity="center_vertical"
-        android:paddingHorizontal="20dp"
-        android:paddingVertical="10dp">
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/space_16">
 
         <ImageView
-            android:layout_width="20dp"
-            android:layout_height="20dp"
+            android:layout_width="@dimen/icon_md"
+            android:layout_height="@dimen/icon_md"
+            android:layout_marginEnd="@dimen/space_10"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
             android:src="@drawable/ic_mic"
-            app:tint="@color/jarvis_primary"
-            android:layout_marginEnd="10dp" />
+            app:tint="@color/accent" />
 
         <TextView
             android:id="@+id/pill_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Start Meeting Memo?"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp"
-            android:fontFamily="sans-serif-medium" />
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/ink"
+            android:textSize="15sp"
+            tools:text="Start meeting memo?" />
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

@@ -1,88 +1,134 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@color/surface"
     android:orientation="vertical"
-    android:background="@color/bg_surface"
-    android:paddingBottom="32dp">
+    android:paddingBottom="@dimen/space_24">
 
-    <!-- Drag handle -->
     <View
         android:layout_width="40dp"
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
-        android:layout_marginTop="12dp"
-        android:layout_marginBottom="24dp"
+        android:layout_marginTop="@dimen/space_12"
         android:background="@drawable/bg_drag_handle" />
 
-    <!-- Step icon -->
-    <ImageView
-        android:id="@+id/imgStepIcon"
-        android:layout_width="64dp"
-        android:layout_height="64dp"
-        android:layout_gravity="center_horizontal"
-        android:background="@drawable/bg_icon_glow"
-        android:padding="14dp"
-        android:layout_marginBottom="20dp" />
-
-    <!-- Step indicator pills -->
     <LinearLayout
-        android:id="@+id/rowStepIndicator"
-        android:layout_width="wrap_content"
-        android:layout_height="8dp"
-        android:layout_gravity="center_horizontal"
-        android:orientation="horizontal"
-        android:layout_marginBottom="24dp" />
-
-    <!-- Title -->
-    <TextView
-        android:id="@+id/textStepTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="@color/text_primary"
-        android:textSize="22sp"
-        android:fontFamily="sans-serif-medium"
-        android:textAlignment="center"
-        android:paddingHorizontal="32dp"
-        android:layout_marginBottom="10dp" />
+        android:layout_marginTop="@dimen/space_20"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/space_24">
 
-    <!-- Description -->
-    <TextView
-        android:id="@+id/textStepDesc"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textColor="@color/text_secondary"
-        android:textSize="14sp"
-        android:lineSpacingMultiplier="1.5"
-        android:textAlignment="center"
-        android:paddingHorizontal="32dp"
-        android:layout_marginBottom="28dp" />
+        <LinearLayout
+            android:id="@+id/rowStepIndicator"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:orientation="horizontal" />
 
-    <!-- Primary action button -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnStepAction"
-        android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:layout_marginHorizontal="24dp"
-        android:text="Grant Permission"
-        android:textColor="@color/bg_main"
-        android:textSize="15sp"
-        android:fontFamily="sans-serif-medium"
-        app:backgroundTint="@color/jarvis_primary"
-        app:cornerRadius="26dp" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_10"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-    <!-- Skip / later -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnStepSkip"
-        android:layout_width="match_parent"
-        android:layout_height="44dp"
-        android:layout_marginHorizontal="24dp"
-        android:layout_marginTop="8dp"
-        android:text="Skip for now"
-        android:textColor="@color/text_secondary"
-        android:textSize="14sp"
-        style="@style/Widget.MaterialComponents.Button.TextButton" />
+            <TextView
+                android:id="@+id/textStepMeta"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textAppearance="@style/TextAppearance.JarvisAI.Meta" />
+
+            <TextView
+                android:id="@+id/textStepSection"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.JarvisAI.Caption" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_marginTop="@dimen/space_20"
+            android:background="@drawable/bg_surface_raised">
+
+            <ImageView
+                android:id="@+id/imgStepIcon"
+                android:layout_width="@dimen/icon_lg"
+                android:layout_height="@dimen/icon_lg"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
+                app:tint="@color/accent" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/textStepTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_20"
+            android:textAppearance="@style/TextAppearance.JarvisAI.Headline" />
+
+        <TextView
+            android:id="@+id/textStepDesc"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_10"
+            android:textAppearance="@style/TextAppearance.JarvisAI.Secondary" />
+
+        <LinearLayout
+            android:id="@+id/layoutStepNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_16"
+            android:background="@drawable/bg_hold_row"
+            android:gravity="top"
+            android:orientation="horizontal"
+            android:padding="@dimen/space_12">
+
+            <ImageView
+                android:layout_width="@dimen/icon_sm"
+                android:layout_height="@dimen/icon_sm"
+                android:layout_marginTop="@dimen/space_2"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_shield"
+                app:tint="@color/good" />
+
+            <TextView
+                android:id="@+id/textStepNote"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_8"
+                android:layout_weight="1"
+                android:textAppearance="@style/TextAppearance.JarvisAI.Caption"
+                android:textColor="@color/ink" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnStepAction"
+            style="@style/Widget.JarvisAI.Button"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/touch_comfort"
+            android:layout_marginTop="@dimen/space_24" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnStepSkip"
+            style="@style/Widget.JarvisAI.Button.Quiet"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/touch_min"
+            android:layout_marginTop="@dimen/space_4"
+            android:text="@string/onboarding_skip" />
+
+        <TextView
+            android:id="@+id/textStepNext"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:gravity="center_horizontal"
+            android:textAppearance="@style/TextAppearance.JarvisAI.Meta" />
+    </LinearLayout>
 
 </LinearLayout>

@@ -278,6 +278,35 @@ object ModelDetector {
 }
 ```
 
+### Backend Provider Gateway (Python)
+
+The FastAPI backend owns provider behavior in `backend/app/providers/`.
+Callers use gateway operations; the provider catalog itself is private.
+
+```python
+class ProviderGateway:
+    def identify(self, api_key: str) -> str | None: ...
+    def descriptors(self) -> list[ProviderDescriptor]: ...
+    async def list_models(self, api_key: str) -> ModelList: ...
+    async def stream_chat(self, api_key, model, messages) -> AsyncIterator[str]: ...
+    async def complete_chat(self, api_key, model, messages) -> dict: ...
+    async def test_connection(self, api_key) -> TestResult: ...
+```
+
+Three protocol adapters cover the wire formats in use: OpenAI-compatible
+chat completions, Anthropic Messages, and Google `generateContent`. Each
+adapter receives a resolved `ChatRequest`; adapters never read the catalog or
+environment. The gateway also accepts a `ProviderSpec` for an API outside the
+catalog, provided its base URL passes the exact hostname/port allowlist in
+`app.config` and its extra headers pass validation.
+
+`GET /api/providers` exposes portable descriptors (id, name, protocol, base
+URL, auth shape, key pattern, default model) rather than the private catalog.
+Model listing reports `source: "remote"` when the provider answered and
+`source: "fallback"` when the catalog fallback was used. The Android client
+still uses its local `ModelDetector`; the descriptors are the migration
+surface for later clients.
+
 ---
 
 ## Layer C: User Interface
@@ -365,6 +394,26 @@ Claude-inspired warm palette:
 ---
 
 ## Layer D: Device Automation
+
+The agreed behaviour for mobile computer-use — autonomy and approval gates,
+visual control indicators, privacy rules, human takeover, failure handling,
+and v1 acceptance scenarios — is specified in
+[MOBILE_CONTROL.md](MOBILE_CONTROL.md). The code sketches below describe the
+current implementation.
+
+### Safety, approval, and privacy gates
+
+`SafetyEngine` classifies each planned action as safe to run or needing a
+one-time decision. `PlannerAgent` sends the decision to `ApprovalGate`, which
+suspends the loop until `JarvisOverlayService` presents an Approve / Edit /
+Cancel card. The gate has no timeout and fails closed when the card cannot be
+shown.
+
+`SensitiveScreenDetector` runs before the screen tree is diffed or sent to the
+model. Banking, payment, password-manager, password-field, PIN, OTP, and card
+screens pause the task. While such a screen is active, the accessibility
+service refuses screenshots, taps, swipes, and typing, including inside
+multi-step skills.
 
 ### Accessibility Service
 

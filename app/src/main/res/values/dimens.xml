@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!--  QUIET OPERATOR — spacing, shape, sizing                    -->
+    <!--  Every interactive target is at least 48 dp.                -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+
+    <dimen name="touch_min">48dp</dimen>
+    <dimen name="touch_comfort">52dp</dimen>
+
+    <dimen name="gutter">16dp</dimen>
+    <dimen name="gutter_tight">12dp</dimen>
+    <dimen name="card_padding">16dp</dimen>
+
+    <dimen name="space_2">2dp</dimen>
+    <dimen name="space_4">4dp</dimen>
+    <dimen name="space_6">6dp</dimen>
+    <dimen name="space_8">8dp</dimen>
+    <dimen name="space_10">10dp</dimen>
+    <dimen name="space_12">12dp</dimen>
+    <dimen name="space_16">16dp</dimen>
+    <dimen name="space_20">20dp</dimen>
+    <dimen name="space_24">24dp</dimen>
+    <dimen name="space_32">32dp</dimen>
+
+    <dimen name="hairline">1dp</dimen>
+    <dimen name="radius_card">12dp</dimen>
+    <dimen name="radius_control">8dp</dimen>
+    <dimen name="radius_tag">4dp</dimen>
+    <dimen name="radius_sheet">20dp</dimen>
+
+    <dimen name="icon_sm">16dp</dimen>
+    <dimen name="icon_md">20dp</dimen>
+    <dimen name="icon_lg">24dp</dimen>
+    <dimen name="dot_live">8dp</dimen>
+</resources>

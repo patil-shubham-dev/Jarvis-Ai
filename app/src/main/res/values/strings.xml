@@ -1,13 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Jarvis AI</string>
+    <string name="chat_wordmark">Jarvis</string>
     <string name="accessibility_service_label">Jarvis AI Assistant</string>
     <string name="accessibility_service_description">Allows Jarvis AI to read screen content and assist with on-screen tasks.</string>
 
     <!-- Chat -->
-    <string name="hint_message">Ask Jarvis anything…</string>
+    <string name="hint_message">Ask, or describe a task…</string>
     <string name="btn_send">Send</string>
     <string name="btn_mic">Voice input</string>
+    <string name="cd_open_menu">Open menu</string>
+    <string name="cd_open_settings">Open settings</string>
+    <string name="chat_state_ready">Ready</string>
+    <string name="chat_state_offline">Offline</string>
+    <string name="chat_state_setup">Setup needed</string>
+    <string name="chat_empty_title">What are we doing today?</string>
+    <string name="chat_empty_lede">Ask a question, or hand me a task. I can work inside other apps, with your approval.</string>
+    <string name="chat_suggest_whatsapp_title">Send a WhatsApp message</string>
+    <string name="chat_suggest_whatsapp_sub">Draft it, then approve the send</string>
+    <string name="chat_suggest_settings_title">Change a system setting</string>
+    <string name="chat_suggest_settings_sub">Turn on battery saver</string>
+    <string name="chat_suggest_spotify_title">Play something on Spotify</string>
+    <string name="chat_suggest_spotify_sub">Resume the last playlist</string>
+    <string name="chat_suggest_whatsapp_prompt">Send a WhatsApp message to Priya with the invoice attached</string>
+    <string name="chat_suggest_settings_prompt">Turn on battery saver</string>
+    <string name="chat_suggest_spotify_prompt">Resume my last Spotify playlist</string>
+    <string name="chat_privacy_promise">Screens pause at passwords, OTPs, and banking. Nothing is captured there.</string>
+    <string name="chat_working">Jarvis is working — Stop to interrupt</string>
+    <string name="chat_stopping">Stopping — finishing the current step</string>
+    <string name="chat_stop">Stop</string>
+    <string name="message_error_label">ERROR</string>
+    <string name="message_jarvis_label">JARVIS</string>
+
+    <!-- Task strip -->
+    <string name="task_now">NOW</string>
+    <string name="task_pause">Pause</string>
+    <string name="task_resume">Resume</string>
+    <string name="task_stop">Stop</string>
+    <string name="task_planning">PLANNING</string>
+    <string name="task_planning_now">Working out the steps</string>
+    <string name="task_paused_now">Paused</string>
+    <string name="task_waiting">Waiting for you</string>
+    <string name="task_stopping">Stopping — the current step will finish</string>
+    <string name="task_step">STEP %1$d</string>
+    <string name="task_step_of">STEP %1$d OF %2$d</string>
+    <string name="task_elapsed">Elapsed time</string>
+    <string name="task_hold_icon">Held</string>
     <string name="thinking">Thinking…</string>
     <string name="error_network">Network error. Please try again.</string>
     <string name="error_generic">Something went wrong.</string>
@@ -31,6 +69,33 @@
     <string name="accessibility_active">Active — Jarvis can see screen</string>
     <string name="accessibility_inactive">Tap to enable in System Settings</string>
 
+    <!-- Onboarding -->
+    <string name="onboarding_step_of">STEP %1$d OF %2$d</string>
+    <string name="onboarding_section_permissions">Permissions</string>
+    <string name="onboarding_section_api_key">API key</string>
+    <string name="onboarding_overlay_title">Let Jarvis float over other apps</string>
+    <string name="onboarding_overlay_desc">The overlay is how the orb, the Stop button, and approval cards appear while Jarvis works in another app. Without it, a task cannot start.</string>
+    <string name="onboarding_overlay_note">You can revoke this any time in Android settings. Jarvis never reads the screen through the overlay.</string>
+    <string name="onboarding_overlay_action">Grant overlay access</string>
+    <string name="onboarding_overlay_next">NEXT: ACCESSIBILITY · THEN API KEY</string>
+    <string name="onboarding_accessibility_title">Let Jarvis act in other apps</string>
+    <string name="onboarding_accessibility_desc">Accessibility is what lets Jarvis read the current screen and tap, type, or scroll for you. It only acts inside a task you started.</string>
+    <string name="onboarding_accessibility_note">You can turn it off at any time in Android settings. Jarvis still pauses at passwords, OTPs, and banking screens.</string>
+    <string name="onboarding_accessibility_action">Open accessibility settings</string>
+    <string name="onboarding_accessibility_next">NEXT: API KEY</string>
+    <string name="onboarding_key_title">Add your own model key</string>
+    <string name="onboarding_key_desc">Jarvis needs a model to plan. Bring your own OpenAI, Anthropic, or Gemini key; it is encrypted on this device and never sent to us.</string>
+    <string name="onboarding_key_note">You can add or replace the key later in Settings. Nothing runs until a key is present.</string>
+    <string name="onboarding_key_action">Add an API key</string>
+    <string name="onboarding_key_next">YOU CAN DO THIS LATER IN SETTINGS</string>
+    <string name="onboarding_skip">Not now</string>
+    <string name="onboarding_skip_last">I\'ll do it later</string>
+
+    <!-- Splash -->
+    <string name="splash_tagline">Your AI. Always ready.</string>
+    <string name="splash_byok">BYOK</string>
+    <string name="splash_version">v%1$s</string>
+
     <!-- Overlay -->
     <string name="overlay_hint">How can I help?</string>
     <string name="close_overlay">Close</string>
@@ -47,4 +112,67 @@
     <string name="category_yesterday">Yesterday</string>
     <string name="category_older">Older</string>
     <string name="clear_history">Clear All Chats</string>
+
+    <!-- Mobile control: approval and privacy cards -->
+    <string name="intervention_header_approval">Jarvis needs approval</string>
+    <string name="intervention_once">ONE-TIME</string>
+    <string name="intervention_scope">Applies to this action only. No auto-approve.</string>
+    <string name="intervention_input_message">MESSAGE</string>
+    <string name="intervention_edit">Edit</string>
+    <string name="intervention_cancel">Cancel</string>
+    <string name="intervention_approve">Approve</string>
+    <string name="intervention_approve_send">Approve &amp; send</string>
+    <string name="intervention_privacy_header">Privacy pause</string>
+    <string name="intervention_privacy_tag">SCREEN NOT CAPTURED</string>
+    <string name="intervention_privacy_title">I stopped reading this screen</string>
+    <string name="intervention_privacy_details">%1$s Nothing was captured, and Jarvis will not read the screen again until you resume.</string>
+    <string name="intervention_privacy_step">Finish this step in your app, then resume. Jarvis will re-read the screen and continue from wherever you left off.</string>
+    <string name="intervention_privacy_capture">No screenshot · no accessibility text stored · not uploaded</string>
+    <string name="intervention_resume">Resume</string>
+    <string name="intervention_stop_task">Stop task</string>
+    <string name="settings_version">Jarvis AI %1$s · BYOK</string>
+
+    <!-- Mobile control: orb controls -->
+    <string name="overlay_pause">Pause</string>
+    <string name="overlay_resume">Resume</string>
+    <string name="overlay_stop">Stop</string>
+    <string name="overlay_waiting_approval">Waiting for your approval…</string>
+    <string name="orb_tap_to_open">Tap to open Jarvis. Drag to move.</string>
+    <string name="orb_caption">TAP TO OPEN</string>
+    <string name="overlay_paused_privacy">Paused for privacy</string>
+    <string name="overlay_paused">Paused</string>
+    <string name="overlay_continuing">Continuing…</string>
+    <string name="intervention_message_required">This can\'t be empty</string>
+
+    <!-- Mobile control: task history -->
+    <string name="history_screenshot">Task screenshot</string>
+    <string name="history_delete_task">Delete task</string>
+
+    <!-- Quiet Operator: settings, task history, timeline, navigation -->
+    <string name="settings_section_provider">AI PROVIDER</string>
+    <string name="settings_byok">BYOK</string>
+    <string name="settings_detected">detected</string>
+    <string name="settings_label_model">Model</string>
+    <string name="settings_test_connection">Test connection</string>
+    <string name="settings_fetch_models">Fetch models</string>
+    <string name="settings_apply">Apply configuration</string>
+    <string name="settings_key_note">Stored encrypted on this device. Sent only to the provider you choose.</string>
+    <string name="settings_section_device">ON THIS DEVICE</string>
+    <string name="settings_device_meta">ANDROID SETTINGS</string>
+    <string name="settings_section_history">TASK HISTORY</string>
+    <string name="settings_history_meta">LOCAL · 7 DAYS</string>
+    <string name="settings_view_history">View history</string>
+    <string name="settings_clear_history">Clear all</string>
+    <string name="settings_section_developer">DEVELOPER</string>
+    <string name="settings_developer_desc">Debug inspector and execution logs</string>
+    <string name="settings_open_debug">Open debug inspector</string>
+    <string name="history_task_title">Task history</string>
+    <string name="history_kept_note">Kept on this device for 7 days</string>
+    <string name="history_no_cloud">NO CLOUD</string>
+    <string name="history_empty_title">No tasks yet</string>
+    <string name="history_empty_body">Finished tasks appear here, on this device only.</string>
+    <string name="history_clear_all">Clear all history</string>
+    <string name="timeline_header">ROUTINE STEPS</string>
+    <string name="nav_new_chat">New chat</string>
+    <string name="nav_recent">RECENT</string>
 </resources>

@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  The floating orb. Small on purpose: it sits over someone else's app.
+  Idle is still; the caption is shown on first display and on long-press,
+  never permanently. Controls are full 48 dp targets, not 12 sp labels.
+-->
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -6,49 +11,111 @@
     android:layout_height="wrap_content"
     android:clipChildren="false">
 
-    <!-- Warm Cream Status Bubble -->
-    <androidx.cardview.widget.CardView
+    <LinearLayout
         android:id="@+id/status_bubble"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="16dp"
+        android:layout_marginEnd="@dimen/space_8"
+        android:layout_marginBottom="@dimen/space_8"
+        android:background="@drawable/bg_surface_raised"
+        android:maxWidth="224dp"
+        android:paddingHorizontal="@dimen/space_12"
+        android:paddingVertical="@dimen/space_10"
         android:visibility="gone"
-        app:cardBackgroundColor="@color/bg_surface_elevated"
-        app:cardCornerRadius="24dp"
-        app:cardElevation="8dp"
-        app:cardUseCompatPadding="true"
         app:layout_constraintBottom_toBottomOf="@id/jarvis_orb"
         app:layout_constraintEnd_toStartOf="@id/jarvis_orb"
         app:layout_constraintTop_toTopOf="@id/jarvis_orb">
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/status_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:paddingHorizontal="20dp"
-            android:paddingVertical="12dp"
-            android:background="@drawable/bg_status_pill">
-
-            <TextView
-                android:id="@+id/status_text"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Thinking..."
-                android:textColor="@color/text_primary"
-                android:textSize="14sp"
-                android:letterSpacing="0.02"
-                android:fontFamily="sans-serif-medium" />
-        </LinearLayout>
-    </androidx.cardview.widget.CardView>
+            android:accessibilityLiveRegion="polite"
+            android:lineSpacingMultiplier="1.25"
+            android:text="@string/thinking"
+            android:textAppearance="@style/TextAppearance.JarvisAI.Secondary"
+            android:textColor="@color/ink"
+            android:textSize="13sp" />
+    </LinearLayout>
 
     <com.jarvisai.app.ui.views.JarvisOrbView
         android:id="@+id/jarvis_orb"
-        android:layout_width="96dp"
-        android:layout_height="96dp"
+        android:layout_width="58dp"
+        android:layout_height="58dp"
+        android:layout_margin="@dimen/space_6"
+        android:contentDescription="@string/orb_tap_to_open"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        android:layout_margin="-12dp" /> <!-- Negative margin to account for glow -->
+        app:layout_constraintTop_toTopOf="parent" />
 
+    <TextView
+        android:id="@+id/orb_caption"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_4"
+        android:background="@drawable/bg_tag"
+        android:fontFamily="monospace"
+        android:letterSpacing="0.04"
+        android:paddingHorizontal="@dimen/space_6"
+        android:paddingVertical="@dimen/space_2"
+        android:text="@string/orb_caption"
+        android:textColor="@color/sub"
+        android:textSize="10sp"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="@id/jarvis_orb"
+        app:layout_constraintTop_toBottomOf="@id/jarvis_orb" />
+
+    <LinearLayout
+        android:id="@+id/overlay_controls"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_4"
+        android:gravity="end"
+        android:orientation="horizontal"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="@id/jarvis_orb"
+        app:layout_constraintTop_toBottomOf="@id/jarvis_orb">
+
+        <TextView
+            android:id="@+id/control_pause"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/touch_min"
+            android:background="@drawable/bg_overlay_control"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:minWidth="88dp"
+            android:text="@string/overlay_pause"
+            android:textAppearance="@style/TextAppearance.JarvisAI.Label"
+            android:textColor="@color/ink" />
+
+        <TextView
+            android:id="@+id/control_resume"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/touch_min"
+            android:layout_marginStart="@dimen/space_8"
+            android:background="@drawable/bg_overlay_control"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:minWidth="88dp"
+            android:text="@string/overlay_resume"
+            android:textAppearance="@style/TextAppearance.JarvisAI.Label"
+            android:textColor="@color/ink"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/control_stop"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/touch_min"
+            android:layout_marginStart="@dimen/space_8"
+            android:background="@drawable/bg_overlay_control"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:minWidth="88dp"
+            android:text="@string/overlay_stop"
+            android:textAppearance="@style/TextAppearance.JarvisAI.Label"
+            android:textColor="@color/bad" />
+    </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -2,31 +2,52 @@ package com.jarvisai.app.ui.activities
 
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.util.Log
 import android.speech.RecognizerIntent
 import android.view.inputmethod.EditorInfo
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
+import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.jarvisai.app.R
+import com.jarvisai.app.core.security.TaskControl
+import com.jarvisai.app.core.skills.ExecutionTracker
 import com.jarvisai.app.databinding.ActivityMainBinding
+import com.jarvisai.app.ui.task.TaskStripStateMapper
 import com.jarvisai.app.utils.SecurePrefs
 import com.jarvisai.app.viewmodel.ChatViewModel
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private val viewModel: ChatViewModel by viewModels()
+
+    @Inject
+    lateinit var taskControl: TaskControl
+
+    @Inject
+    lateinit var executionTracker: ExecutionTracker
+
     private lateinit var adapter: ChatAdapter
     private lateinit var historyAdapter: HistoryAdapter
+    private var messageCount = 0
+    private var isLoading = false
+    private var taskActive = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -106,6 +127,60 @@ class MainActivity : AppCompatActivity() {
                 sendMessage(); true
             } else false
         }
+        binding.editMessage.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) = updateSendEnabled()
+        })
+        binding.btnComposerStop.setOnClickListener { taskControl.requestStop() }
+        binding.taskStrip.onStopClick = { taskControl.requestStop() }
+        binding.taskStrip.onPauseClick = {
+            if (taskControl.state.value == TaskControl.State.PAUSED) {
+                taskControl.resumeTask()
+            } else {
+                taskControl.requestPause("Paused by you")
+            }
+        }
+        setupEmptyState()
+        updateSendEnabled()
+    }
+
+    private fun setupEmptyState() {
+        val empty = binding.emptyState
+        empty.suggestionWhatsapp.setOnClickListener {
+            fillComposer(getString(R.string.chat_suggest_whatsapp_prompt))
+        }
+        empty.suggestionSettings.setOnClickListener {
+            fillComposer(getString(R.string.chat_suggest_settings_prompt))
+        }
+        empty.suggestionSpotify.setOnClickListener {
+            fillComposer(getString(R.string.chat_suggest_spotify_prompt))
+        }
+        empty.suggestionWhatsapp.contentDescription =
+            getString(R.string.chat_suggest_whatsapp_title) + ". " +
+                getString(R.string.chat_suggest_whatsapp_sub)
+        empty.suggestionSettings.contentDescription =
+            getString(R.string.chat_suggest_settings_title) + ". " +
+                getString(R.string.chat_suggest_settings_sub)
+        empty.suggestionSpotify.contentDescription =
+            getString(R.string.chat_suggest_spotify_title) + ". " +
+                getString(R.string.chat_suggest_spotify_sub)
+    }
+
+    private fun fillComposer(text: String) {
+        binding.editMessage.setText(text)
+        binding.editMessage.setSelection(text.length)
+        binding.editMessage.requestFocus()
+    }
+
+    private fun updateSendEnabled() {
+        val hasText = binding.editMessage.text?.isNotBlank() == true
+        binding.btnSend.isEnabled = hasText && !isLoading
+        binding.btnSend.alpha = if (binding.btnSend.isEnabled) 1f else 0.4f
+    }
+
+    private fun updateEmptyState() {
+        binding.emptyState.root.isVisible = messageCount == 0 && !taskActive
     }
 
     private fun setupMemoryDashboard() {
@@ -148,12 +223,6 @@ class MainActivity : AppCompatActivity() {
         isDashboardVisible = !isDashboardVisible
         val targetY = if (isDashboardVisible) 0f else binding.cardMemoryDashboard.height.toFloat() + 100f
         binding.cardMemoryDashboard.animate().translationY(targetY).setDuration(500).start()
-    }
-
-
-
-    private fun updateOrbState(isThinking: Boolean) {
-        // Orb removed, no-op or handle other loading indicators if needed
     }
 
     private fun captureAndAnalyzeScreen() {
@@ -209,6 +278,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun sendMessage() {
+        if (taskControl.isTaskRunning()) return
         val text = binding.editMessage.text?.toString()?.trim() ?: return
         if (text.isEmpty()) return
         binding.editMessage.text?.clear()
@@ -221,7 +291,9 @@ class MainActivity : AppCompatActivity() {
                 // Observe Messages
                 launch {
                     viewModel.messages.collect { messages ->
+                        messageCount = messages.size
                         adapter.submitList(messages)
+                        updateEmptyState()
                         if (messages.isNotEmpty()) {
                             binding.recyclerMessages.post {
                                 binding.recyclerMessages.smoothScrollToPosition(messages.size - 1)
@@ -232,8 +304,37 @@ class MainActivity : AppCompatActivity() {
                 // Observe Loading/Streaming
                 launch {
                     viewModel.isLoading.collect { loading ->
-                        binding.btnSend.isEnabled = !loading
-                        binding.btnSend.alpha = if (loading) 0.45f else 1f
+                        isLoading = loading
+                        updateSendEnabled()
+                    }
+                }
+                // One task state feeds the strip and the composer.
+                launch {
+                    combine(
+                        taskControl.state,
+                        taskControl.pauseReason,
+                        executionTracker.state
+                    ) { control, reason, tracker ->
+                        TaskStripStateMapper.map(
+                            tracker,
+                            control,
+                            reason,
+                            taskControl.isStopRequested()
+                        )
+                    }.collect { state ->
+                        binding.taskStrip.render(state)
+                        taskActive = state.isActive
+                        binding.composerWorking.isVisible = taskActive
+                        binding.composerRow.isVisible = !taskActive
+                        binding.btnComposerStop.isVisible = state.canStop
+                        binding.textComposerWorking.setText(
+                            if (state.phase == com.jarvisai.app.ui.task.TaskPhase.STOPPING) {
+                                R.string.chat_stopping
+                            } else {
+                                R.string.chat_working
+                            }
+                        )
+                        updateEmptyState()
                     }
                 }
                 // Observe History Sessions in Sidebar
@@ -319,11 +420,31 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateStatus() {
+        binding.textTitle.text = getString(R.string.chat_wordmark)
         val provider = SecurePrefs.getProvider(this)
-        if (provider.isNotEmpty() && provider != "UNKNOWN") {
-            binding.textTitle.text = "Jarvis"
-        } else {
-            binding.textTitle.text = "Jarvis (Offline)"
+        val hasProvider = provider.isNotEmpty() && provider != "UNKNOWN"
+        val accessibilityReady = isAccessibilityServiceEnabled() &&
+            com.jarvisai.app.service.JarvisAccessibilityService.instance != null
+
+        val label: Int
+        val dotColor: Int
+        when {
+            !hasProvider -> {
+                label = R.string.chat_state_offline
+                dotColor = R.color.warn
+            }
+            !accessibilityReady -> {
+                label = R.string.chat_state_setup
+                dotColor = R.color.warn
+            }
+            else -> {
+                label = R.string.chat_state_ready
+                dotColor = R.color.good
+            }
         }
+        binding.textState.setText(label)
+        binding.viewStateDot.backgroundTintList = ColorStateList.valueOf(
+            ContextCompat.getColor(this, dotColor)
+        )
     }
 }

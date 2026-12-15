@@ -1,79 +1,99 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- ══════════════════════════════════════════════ -->
-    <!--         JARVIS AI — CLAUDE THEME (Light)       -->
-    <!-- ══════════════════════════════════════════════ -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!--  JARVIS AI — THE QUIET OPERATOR                              -->
+    <!--  Warm paper, ink text, hairline separation, one signal rust.  -->
+    <!--  Dark values live in values-night/ and flow through the same  -->
+    <!--  resource names, so no screen needs a separate dark layout.   -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
     <style name="Theme.JarvisAI" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <!-- Color System -->
-        <item name="colorPrimary">@color/jarvis_primary</item>
-        <item name="colorPrimaryDark">@color/bg_main</item>
-        <item name="colorPrimaryVariant">@color/jarvis_primary</item>
-        <item name="colorSecondary">@color/jarvis_accent</item>
-        <item name="colorSecondaryVariant">@color/jarvis_accent</item>
-        <item name="colorAccent">@color/jarvis_accent</item>
-        <item name="colorOnPrimary">@color/bg_main</item>
-        <item name="colorOnSecondary">@color/bg_main</item>
-        <item name="android:colorBackground">@color/bg_main</item>
-        <item name="colorSurface">@color/bg_surface</item>
-        <item name="colorOnSurface">@color/text_primary</item>
-        <item name="colorOnBackground">@color/text_primary</item>
-        <item name="colorError">@color/status_error</item>
-        <item name="colorOnError">@color/bg_main</item>
+        <!-- Color roles -->
+        <item name="colorPrimary">@color/accent</item>
+        <item name="colorPrimaryDark">@color/paper</item>
+        <item name="colorPrimaryVariant">@color/accent</item>
+        <item name="colorSecondary">@color/accent</item>
+        <item name="colorSecondaryVariant">@color/accent</item>
+        <item name="colorAccent">@color/accent</item>
+        <item name="colorOnPrimary">@color/raised</item>
+        <item name="colorOnSecondary">@color/raised</item>
+        <item name="android:colorBackground">@color/paper</item>
+        <item name="colorSurface">@color/raised</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="colorOnBackground">@color/ink</item>
+        <item name="colorError">@color/bad</item>
+        <item name="colorOnError">@color/raised</item>
+        <item name="colorControlNormal">@color/sub</item>
+        <item name="colorControlActivated">@color/accent</item>
+        <item name="colorControlHighlight">@color/ripple</item>
+
+        <!-- Flat by design: hairlines and tone carry depth, not shadows. -->
+        <item name="elevationOverlayEnabled">false</item>
 
         <!-- Window -->
-        <item name="android:windowBackground">@color/bg_main</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:statusBarColor">@color/bg_main</item>
-        <item name="android:navigationBarColor">@color/bg_surface</item>
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
+        <item name="android:statusBarColor">@color/paper</item>
+        <item name="android:navigationBarColor">@color/nav_bar</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
 
         <!-- Text -->
-        <item name="android:textColorPrimary">@color/text_primary</item>
-        <item name="android:textColorSecondary">@color/text_secondary</item>
-        <item name="android:textColorHint">@color/text_hint</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/sub</item>
+        <item name="android:textColorHint">@color/muted</item>
 
         <!-- Ripple -->
-        <item name="rippleColor">@color/divider</item>
-        <item name="android:colorControlHighlight">@color/divider</item>
+        <item name="rippleColor">@color/ripple</item>
+        <item name="android:colorControlHighlight">@color/ripple</item>
 
         <!-- Shape -->
         <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.JarvisAI.SmallComponent</item>
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.JarvisAI.MediumComponent</item>
         <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.JarvisAI.LargeComponent</item>
 
-        <!-- Toolbar -->
+        <!-- Components -->
         <item name="toolbarStyle">@style/Widget.JarvisAI.Toolbar</item>
-
-        <!-- Material Components -->
         <item name="textInputStyle">@style/Widget.JarvisAI.TextInputLayout</item>
-
-        <!-- Bottom Sheet -->
         <item name="bottomSheetDialogTheme">@style/Theme.JarvisAI.BottomSheet</item>
         <item name="bottomSheetStyle">@style/Widget.JarvisAI.BottomSheet</item>
+        <item name="materialButtonStyle">@style/Widget.JarvisAI.Button</item>
     </style>
 
-    <!-- Splash / Launcher theme -->
+    <!-- Splash / launcher theme -->
     <style name="Theme.JarvisAI.Splash" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="android:windowBackground">@color/bg_main</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
+        <item name="android:statusBarColor">@color/paper</item>
+        <item name="android:navigationBarColor">@color/nav_bar</item>
+        <item name="colorOnBackground">@color/ink</item>
     </style>
 
     <!-- Dialog theme -->
-    <style name="Theme.JarvisAI.Dialog" parent="Theme.MaterialComponents.Dialog">
-        <item name="colorPrimary">@color/jarvis_primary</item>
-        <item name="colorSurface">@color/bg_surface</item>
-        <item name="colorOnSurface">@color/text_primary</item>
-        <item name="android:colorBackground">@color/bg_surface</item>
-        <item name="android:windowBackground">@color/bg_surface</item>
+    <style name="Theme.JarvisAI.Dialog" parent="Theme.MaterialComponents.DayNight.Dialog">
+        <item name="colorPrimary">@color/accent</item>
+        <item name="colorSecondary">@color/accent</item>
+        <item name="colorAccent">@color/accent</item>
+        <item name="colorSurface">@color/raised</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="colorOnPrimary">@color/raised</item>
+        <item name="android:colorBackground">@color/surface</item>
+        <item name="android:windowBackground">@color/surface</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/sub</item>
+        <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
     </style>
 
     <!-- Bottom Sheet theme -->
-    <style name="Theme.JarvisAI.BottomSheet" parent="Theme.MaterialComponents.BottomSheetDialog">
-        <item name="colorPrimary">@color/jarvis_primary</item>
-        <item name="colorSurface">@color/bg_surface</item>
-        <item name="colorOnSurface">@color/text_primary</item>
-        <item name="android:colorBackground">@color/bg_surface</item>
+    <style name="Theme.JarvisAI.BottomSheet" parent="Theme.MaterialComponents.DayNight.BottomSheetDialog">
+        <item name="colorPrimary">@color/accent</item>
+        <item name="colorSecondary">@color/accent</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="android:colorBackground">@color/surface</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/sub</item>
+        <item name="android:navigationBarColor">@color/nav_bar</item>
         <item name="bottomSheetStyle">@style/Widget.JarvisAI.BottomSheet</item>
     </style>
 
@@ -82,85 +102,124 @@
         <item name="android:windowBackground">@color/transparent</item>
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowNoTitle">true</item>
-        <item name="colorPrimary">@color/jarvis_primary</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="colorPrimary">@color/accent</item>
+        <item name="colorSurface">@color/raised</item>
+        <item name="colorOnSurface">@color/ink</item>
     </style>
 
     <!-- ═══════════════════ SHAPES ═══════════════════ -->
     <style name="ShapeAppearance.JarvisAI.SmallComponent" parent="ShapeAppearance.MaterialComponents.SmallComponent">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">8dp</item>
+        <item name="cornerSize">@dimen/radius_control</item>
     </style>
 
     <style name="ShapeAppearance.JarvisAI.MediumComponent" parent="ShapeAppearance.MaterialComponents.MediumComponent">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">16dp</item>
+        <item name="cornerSize">@dimen/radius_card</item>
     </style>
 
     <style name="ShapeAppearance.JarvisAI.LargeComponent" parent="ShapeAppearance.MaterialComponents.LargeComponent">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">28dp</item>
+        <item name="cornerSize">@dimen/radius_sheet</item>
     </style>
 
     <!-- ══════════════════ WIDGETS ══════════════════ -->
 
     <style name="Widget.JarvisAI.Toolbar" parent="Widget.MaterialComponents.Toolbar">
         <item name="android:background">@color/transparent</item>
-        <item name="titleTextColor">@color/text_primary</item>
-        <item name="navigationIconTint">@color/icon_primary</item>
+        <item name="titleTextColor">@color/ink</item>
+        <item name="navigationIconTint">@color/ink</item>
     </style>
 
+    <!-- Primary action: ink on paper. Signal rust is never a large fill. -->
     <style name="Widget.JarvisAI.Button" parent="Widget.MaterialComponents.Button">
-        <item name="backgroundTint">@color/jarvis_primary</item>
-        <item name="android:textColor">@color/bg_main</item>
-        <item name="cornerRadius">28dp</item>
+        <item name="backgroundTint">@color/ink</item>
+        <item name="android:textColor">@color/paper</item>
+        <item name="iconTint">@color/paper</item>
+        <item name="cornerRadius">@dimen/radius_control</item>
+        <item name="android:minHeight">@dimen/touch_min</item>
+        <item name="android:minWidth">@dimen/touch_min</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingLeft">20dp</item>
+        <item name="android:paddingRight">20dp</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:textAppearance">@style/TextAppearance.JarvisAI.Button</item>
+        <item name="rippleColor">@color/ripple</item>
     </style>
 
+    <!-- Secondary: hairline border, ink label. -->
     <style name="Widget.JarvisAI.Button.Outlined" parent="Widget.MaterialComponents.Button.OutlinedButton">
-        <item name="strokeColor">@color/jarvis_primary</item>
-        <item name="android:textColor">@color/jarvis_primary</item>
-        <item name="cornerRadius">28dp</item>
+        <item name="strokeColor">@color/line_strong</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="iconTint">@color/ink</item>
+        <item name="cornerRadius">@dimen/radius_control</item>
+        <item name="android:minHeight">@dimen/touch_min</item>
+        <item name="android:minWidth">@dimen/touch_min</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingLeft">20dp</item>
+        <item name="android:paddingRight">20dp</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:textAppearance">@style/TextAppearance.JarvisAI.Button</item>
     </style>
 
+    <!-- Tertiary: text only, still 48 dp. -->
     <style name="Widget.JarvisAI.Button.Text" parent="Widget.MaterialComponents.Button.TextButton">
-        <item name="android:textColor">@color/jarvis_primary</item>
+        <item name="android:textColor">@color/accent</item>
+        <item name="iconTint">@color/accent</item>
+        <item name="android:minHeight">@dimen/touch_min</item>
+        <item name="android:minWidth">@dimen/touch_min</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.JarvisAI.Button</item>
+    </style>
+
+    <style name="Widget.JarvisAI.Button.Quiet" parent="Widget.MaterialComponents.Button.TextButton">
+        <item name="android:textColor">@color/sub</item>
+        <item name="iconTint">@color/sub</item>
+        <item name="android:minHeight">@dimen/touch_min</item>
+        <item name="android:minWidth">@dimen/touch_min</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.JarvisAI.Button</item>
+    </style>
+
+    <!-- Stop and destructive outcomes. -->
+    <style name="Widget.JarvisAI.Button.Danger" parent="Widget.MaterialComponents.Button.TextButton">
+        <item name="android:textColor">@color/bad</item>
+        <item name="iconTint">@color/bad</item>
+        <item name="android:minHeight">@dimen/touch_min</item>
+        <item name="android:minWidth">@dimen/touch_min</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.JarvisAI.Button</item>
     </style>
 
     <style name="Widget.JarvisAI.TextInputLayout" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
-        <item name="boxStrokeColor">@color/border_active</item>
-        <item name="boxBackgroundColor">@color/bg_surface</item>
-        <item name="hintTextColor">@color/text_hint</item>
-        <item name="android:textColorHint">@color/text_hint</item>
-        <item name="boxCornerRadiusTopStart">12dp</item>
-        <item name="boxCornerRadiusTopEnd">12dp</item>
-        <item name="boxCornerRadiusBottomStart">12dp</item>
-        <item name="boxCornerRadiusBottomEnd">12dp</item>
+        <item name="boxStrokeColor">@color/text_input_stroke</item>
+        <item name="boxStrokeErrorColor">@color/bad</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">2dp</item>
+        <item name="boxBackgroundColor">@color/surface</item>
+        <item name="hintTextColor">@color/muted</item>
+        <item name="android:textColorHint">@color/muted</item>
+        <item name="errorTextColor">@color/bad</item>
+        <item name="endIconTint">@color/sub</item>
+        <item name="startIconTint">@color/sub</item>
+        <item name="boxCornerRadiusTopStart">@dimen/radius_control</item>
+        <item name="boxCornerRadiusTopEnd">@dimen/radius_control</item>
+        <item name="boxCornerRadiusBottomStart">@dimen/radius_control</item>
+        <item name="boxCornerRadiusBottomEnd">@dimen/radius_control</item>
     </style>
 
     <style name="Widget.JarvisAI.BottomSheet" parent="Widget.MaterialComponents.BottomSheet">
-        <item name="backgroundTint">@color/bg_surface</item>
+        <item name="backgroundTint">@color/surface</item>
         <item name="shapeAppearance">@style/ShapeAppearance.JarvisAI.LargeComponent</item>
-    </style>
-
-    <!-- ═══════════════════ TEXT STYLES ═══════════════════ -->
-    <style name="TextAppearance.JarvisAI.Headline" parent="TextAppearance.MaterialComponents.Headline5">
-        <item name="android:textColor">@color/text_primary</item>
-        <item name="android:fontFamily">serif</item>
-        <item name="android:letterSpacing">0.02</item>
-    </style>
-
-    <style name="TextAppearance.JarvisAI.Body" parent="TextAppearance.MaterialComponents.Body1">
-        <item name="android:textColor">@color/text_primary</item>
-        <item name="android:lineSpacingMultiplier">1.4</item>
-    </style>
-
-    <style name="TextAppearance.JarvisAI.Caption" parent="TextAppearance.MaterialComponents.Caption">
-        <item name="android:textColor">@color/text_secondary</item>
-        <item name="android:letterSpacing">0.04</item>
-    </style>
-
-    <style name="TextAppearance.JarvisAI.Accent" parent="TextAppearance.MaterialComponents.Body2">
-        <item name="android:textColor">@color/jarvis_primary</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
     </style>
 
 </resources>

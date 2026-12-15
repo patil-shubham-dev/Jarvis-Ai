@@ -1,0 +1,248 @@
+    <article class="surface" data-group="overlay">
+      <div class="surface-head">
+        <div>
+          <h3>Execution timeline</h3>
+          <div class="surface-where">execution_timeline.xml · updateTimeline() · simple_list_item_1</div>
+        </div>
+        <div class="scores"><span class="from">5.2</span><span class="arrow">→</span><span class="to">8.2</span><span class="delta">+3.0</span></div>
+      </div>
+      <div class="pair">
+        <figure class="shot current">
+          <div class="phone" role="img" aria-label="Current execution timeline: a small light card with a JARVIS TIMELINE header and rows using unicode circle, arrow, check, and cross glyphs; pending and running rows are white text on the light card.">
+            <span class="punch"></span>
+            <div class="screen current">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <div class="c-tl-stage">
+                <div class="app"><div class="bar"></div><div class="block"></div></div>
+                <div class="c-timeline">
+                  <div class="head">JARVIS TIMELINE</div>
+                  <div class="li" style="color:#fff">○ Opening WhatsApp</div>
+                  <div class="li" style="color:#fff">⟳ Finding Priya</div>
+                  <div class="li done">✔ Message sent</div>
+                  <div class="li fail">✘ Upload failed</div>
+                </div>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+            <span class="callout" style="top:190px;left:24px" data-label="ListItem text is set to Color.WHITE on a #FDFCFA card: pending and running steps are literally invisible.">1</span>
+            <span class="callout" style="top:236px;right:30px" data-label="Unicode glyphs are the icon system: ○ ⟳ ✔ ✘, each rendering differently per font.">2</span>
+          </div>
+          <figcaption class="shot-label"><i></i>Current</figcaption>
+        </figure>
+
+        <figure class="shot proposed">
+          <div class="phone" role="img" aria-label="Proposed execution timeline: the same task strip expanded over another app, with the task Invoice to Priya in WhatsApp, step 2 of 5, five named steps including an approval hold, a progress line, elapsed time, and Pause and Stop task actions.">            <span class="punch"></span>
+            <div class="screen proposed">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <div class="p-tl-stage">
+                <div class="app"><div class="bar"></div><div class="block"></div></div>
+                <div class="p-timeline">
+                  <div class="p-tl-head">
+                    <span class="live"></span><b>Invoice to Priya</b><span class="p-tl-tag">WHATSAPP</span><span class="mono">2 / 5</span>
+                    <span class="p-tl-collapse"><svg><use href="#i-chev"/></svg></span>
+                  </div>
+                  <div class="p-tl-rows">
+                    <div class="p-tl-row done"><span class="dot"><svg><use href="#i-check"/></svg></span><span>Opened WhatsApp</span><span class="st">00:03</span></div>
+                    <div class="p-tl-row done"><span class="dot"><svg><use href="#i-check"/></svg></span><span>Found Priya</span><span class="st">00:08</span></div>
+                    <div class="p-tl-row now"><span class="dot"></span><span>Reading your chat with Priya</span><span class="st">NOW</span></div>
+                    <div class="p-tl-row hold"><span class="dot"><svg><use href="#i-lock"/></svg></span><span>Approval before sending</span><span class="st">HOLD</span></div>
+                    <div class="p-tl-row"><span class="dot"></span><span>Send the message</span><span class="st">NEXT</span></div>
+                  </div>
+                  <div class="p-tl-progress"><i style="width:40%"></i></div>
+                  <div class="p-tl-foot"><span>0:14 ELAPSED</span><span>SCREEN READ, NOT RECORDED</span></div>
+                  <div class="p-tl-actions">
+                    <span><svg><use href="#i-pause"/></svg>Pause</span>
+                    <span class="stop"><svg><use href="#i-stop"/></svg>Stop task</span>
+                  </div>
+                </div>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+            <span class="callout" style="top:170px;right:22px" data-label="Ink text on paper, drawn icons, done / now / hold / next as four distinct marks. The hold is a state, not another step.">1</span>
+            <span class="callout" style="top:316px;left:22px" data-label="The expanded strip now carries its own Pause and Stop, so the overlay does not have to be found first.">2</span>
+          </div>
+          <figcaption class="shot-label"><i></i>Proposed</figcaption>
+        </figure>
+      </div>
+      <div class="notes">
+        <div>
+          <h4>WHAT’S WRONG NOW</h4>
+          <ul>
+            <li>Pending and running rows are white on a near-white card. The timeline hides most of its own content.</li>
+            <li>Unicode glyphs stand in for icons; they depend on the system font and do not match anything else in the app.</li>
+            <li>The card is 200 dp wide with a 10 sp wide-tracked header, no step count, no progress, and no controls of its own.</li>
+            <li>Completed rows turn pure green, outside the palette.</li>
+          </ul>
+        </div>
+        <div class="fix">
+          <h4>WHAT CHANGES</h4>
+          <ul>
+            <li>This card is the expanded state of the same strip, not a second mechanism: one component, one set of words.</li>
+            <li>Ink text on raised paper; done steps get a filled sage check, the current step an amber ring, the hold a lock, future steps a hairline circle.</li>
+            <li>Step count, per-step timestamps, one progress line, elapsed time, and its own Pause / Stop task actions.</li>
+            <li>260 dp wide and 9 sp rows, so it explains without taking the screen.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <article class="surface" data-group="overlay">
+      <div class="surface-head">
+        <div>
+          <h3>Proactive suggestion</h3>
+          <div class="surface-where">layout_proactive_pill.xml · meeting pill in JarvisOverlayService</div>
+        </div>
+        <div class="scores"><span class="from">5.6</span><span class="arrow">→</span><span class="to">8.4</span><span class="delta">+2.8</span></div>
+      </div>
+      <div class="pair">
+        <figure class="shot current">
+          <div class="phone" role="img" aria-label="Current proactive suggestion: a white rounded pill at the bottom with a small orange microphone icon and the question Start Meeting Memo?">
+            <span class="punch"></span>
+            <div class="screen current">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <div class="c-pro-stage">
+                <div class="c-pro-app"><div class="bar"></div><div class="block"></div></div>
+                <div class="c-pro-pill"><svg><use href="#i-mic"/></svg>Start Meeting Memo?</div>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+            <span class="callout" style="bottom:52px;left:24px" data-label="A question with no context, no dismiss, and no way to say not now; tapping anywhere starts it.">1</span>
+          </div>
+          <figcaption class="shot-label"><i></i>Current</figcaption>
+        </figure>
+
+        <figure class="shot proposed">
+          <div class="phone" role="img" aria-label="Proposed proactive suggestion: a small card above the bottom edge with a context line from the calendar, a title, one sentence of why, and Start memo, Not now, and don't suggest again actions.">
+            <span class="punch"></span>
+            <div class="screen proposed">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <div class="p-pro-stage">
+                <div class="p-pro-app"><div class="bar"></div><div class="block"></div></div>
+                <div class="p-pro-card">
+                  <div class="ctx"><i></i>FROM YOUR CALENDAR · 10:30</div>
+                  <b>Meeting memo for Priya?</b>
+                  <p>Starts in 5 minutes. I can take notes and send a summary when it ends.</p>
+                  <div class="acts"><span class="go">Start memo</span><span class="no">Not now</span><span class="never">Don’t suggest again</span></div>
+                </div>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+            <span class="callout" style="bottom:150px;left:24px" data-label="Context explains why it appeared; two actions plus a persistent opt-out replace a single tap-anywhere question.">1</span>
+          </div>
+          <figcaption class="shot-label"><i></i>Proposed</figcaption>
+        </figure>
+      </div>
+      <div class="notes">
+        <div>
+          <h4>WHAT’S WRONG NOW</h4>
+          <ul>
+            <li>“Start Meeting Memo?” arrives without saying why, what it will do, or what it heard.</li>
+            <li>There is no dismiss and no opt-out; the pill is also the only place the feature exists.</li>
+            <li>The mic icon implies voice input rather than meeting capture.</li>
+          </ul>
+        </div>
+        <div class="fix">
+          <h4>WHAT CHANGES</h4>
+          <ul>
+            <li>A card with a source line (calendar, time), a specific title, and one sentence of consequence.</li>
+            <li>Start memo · Not now · Don’t suggest again, all visible, none of them a trap.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <article class="surface" data-group="overlay">
+      <div class="surface-head">
+        <div>
+          <h3>Memory dashboard</h3>
+          <div class="surface-where">activity_main.xml · cardMemoryDashboard · item_memory_module.xml</div>
+        </div>
+        <div class="scores"><span class="from">5.4</span><span class="arrow">→</span><span class="to">8.3</span><span class="delta">+2.9</span></div>
+      </div>
+      <div class="pair">
+        <figure class="shot current">
+          <div class="phone" role="img" aria-label="Current memory dashboard: a floating white card with 16 small cards in a 4-column grid, each with an uppercase module name and a tiny description, over the chat.">
+            <span class="punch"></span>
+            <div class="screen current">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <div class="c-mem-stage">
+                <div class="c-mem-app"><div class="bar"></div><div class="block"></div></div>
+                <div class="c-memory">
+                  <div class="grid">
+                    <div class="c-mod"><b>CORE_IDENTITY</b><span>Who you are</span></div>
+                    <div class="c-mod"><b>SOCIAL_GRAPH</b><span>People</span></div>
+                    <div class="c-mod"><b>BEHAVIORAL</b><span>Habits</span></div>
+                    <div class="c-mod"><b>KNOWLEDGE</b><span>What you know</span></div>
+                    <div class="c-mod"><b>TIMELINE</b><span>Life history</span></div>
+                    <div class="c-mod"><b>PREFERENCES</b><span>Likes</span></div>
+                    <div class="c-mod"><b>LIFE_OPS</b><span>Execution</span></div>
+                    <div class="c-mod"><b>COMMS</b><span>Conversations</span></div>
+                    <div class="c-mod"><b>DIGITAL</b><span>Online behavior</span></div>
+                    <div class="c-mod"><b>DECISION</b><span>Thinking model</span></div>
+                    <div class="c-mod"><b>HEALTH</b><span>Stats &amp; vitals</span></div>
+                    <div class="c-mod"><b>FINANCIAL</b><span>Budget &amp; logic</span></div>
+                    <div class="c-mod"><b>SECURITY</b><span>Encrypted assets</span></div>
+                    <div class="c-mod"><b>LEARNING</b><span>Self-improvement</span></div>
+                    <div class="c-mod"><b>CONTEXT</b><span>Real-time brain</span></div>
+                    <div class="c-mod"><b>SYSTEM_LOGS</b><span>Debug logs</span></div>
+                  </div>
+                  <div class="grip"></div>
+                </div>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+            <span class="callout" style="top:330px;right:24px" data-label="16 equally weighted cards; uppercase 12 sp names and 10 sp descriptions in a 240 dp panel.">1</span>
+          </div>
+          <figcaption class="shot-label"><i></i>Current</figcaption>
+        </figure>
+
+        <figure class="shot proposed">
+          <div class="phone" role="img" aria-label="Proposed memory sheet: a bottom sheet with Memory title and module count, a search field, rows with icon, name and description, and a footer stating local storage.">
+            <span class="punch"></span>
+            <div class="screen proposed">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <div class="p-mem-stage">
+                <div class="p-mem-app"><div class="bar"></div><div class="block"></div></div>
+                <div class="p-memory">
+                  <div class="grip"></div>
+                  <div class="p-mem-head"><b>Memory</b><span>16 MODULES · ON THIS DEVICE</span></div>
+                  <div class="p-mem-search"><svg><use href="#i-search"/></svg>Find a module</div>
+                  <div class="p-mem-list">
+                    <div class="p-mem-row"><span class="ic"><svg><use href="#i-spark"/></svg></span><div><b>Core identity</b><span>Profile &amp; personality</span></div><span class="count">24</span></div>
+                    <div class="p-mem-row"><span class="ic"><svg><use href="#i-chat"/></svg></span><div><b>Social graph</b><span>People &amp; history</span></div><span class="count">58</span></div>
+                    <div class="p-mem-row"><span class="ic"><svg><use href="#i-bolt"/></svg></span><div><b>Behavioural intelligence</b><span>Patterns &amp; habits</span></div><span class="count">112</span></div>
+                    <div class="p-mem-row"><span class="ic"><svg><use href="#i-note"/></svg></span><div><b>Knowledge base</b><span>What you know</span></div><span class="count">1.2k</span></div>
+                    <div class="p-mem-row"><span class="ic"><svg><use href="#i-clock"/></svg></span><div><b>Memory timeline</b><span>Life history</span></div><span class="count">340</span></div>
+                    <div class="p-mem-row"><span class="ic"><svg><use href="#i-lock"/></svg></span><div><b>Security vault</b><span>Encrypted assets</span></div><span class="count">9</span></div>
+                  </div>
+                  <div class="p-mem-foot"><span>Stored locally · never uploaded</span><span>Manage</span></div>
+                </div>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+            <span class="callout" style="top:300px;left:26px" data-label="A sheet with room to read: searchable rows, sentence-case names, one description each, and a count.">1</span>
+            <span class="callout" style="bottom:100px;right:26px" data-label="The footer makes the storage guarantee explicit and offers management.">2</span>
+          </div>
+          <figcaption class="shot-label"><i></i>Proposed</figcaption>
+        </figure>
+      </div>
+      <div class="notes">
+        <div>
+          <h4>WHAT’S WRONG NOW</h4>
+          <ul>
+            <li>Sixteen cards in a 4-column grid inside a 240 dp panel: each one is too small to read, and none is more important than another.</li>
+            <li>All-caps names with underscores leak internal identifiers into the UI.</li>
+            <li>The floating card has 24 dp radius, 1 dp stroke, and a 600 dp translation; it is a panel pretending to be a bubble.</li>
+          </ul>
+        </div>
+        <div class="fix">
+          <h4>WHAT CHANGES</h4>
+          <ul>
+            <li>A bottom sheet with a serif title, module count, search, and 44 dp rows: name, plain description, count.</li>
+            <li>Internal IDs stay in code; the user sees “Core identity”, not <code>CORE_IDENTITY</code>.</li>
+            <li>The privacy guarantee and a management entry point sit in the footer.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+  </div>

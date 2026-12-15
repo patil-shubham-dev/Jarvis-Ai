@@ -4,20 +4,21 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:paddingHorizontal="20dp"
-    android:paddingVertical="16dp"
-    android:minHeight="64dp">
+    android:minHeight="56dp"
+    android:orientation="horizontal"
+    android:paddingHorizontal="@dimen/space_16"
+    android:paddingVertical="@dimen/space_12">
 
-    <!-- Icon -->
     <ImageView
         android:id="@+id/imgIcon"
-        android:layout_width="22dp"
-        android:layout_height="22dp"
-        android:layout_marginEnd="16dp" />
+        android:layout_width="@dimen/icon_md"
+        android:layout_height="@dimen/icon_md"
+        android:layout_marginEnd="@dimen/space_12"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        app:tint="@color/sub" />
 
-    <!-- Text block -->
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -28,38 +29,37 @@
             android:id="@+id/textLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/text_primary"
-            android:textSize="15sp"
-            android:fontFamily="sans-serif-medium" />
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/textSublabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="@dimen/space_2"
+            android:textAppearance="@style/TextAppearance.JarvisAI.Caption"
             android:visibility="gone" />
 
     </LinearLayout>
 
-    <!-- Badge (e.g. "Active") -->
     <TextView
         android:id="@+id/textBadge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="12dp"
-        android:textSize="10sp"
-        android:fontFamily="sans-serif-medium"
-        android:background="@drawable/bg_badge_success"
-        android:paddingHorizontal="8dp"
-        android:paddingVertical="3dp"
+        android:layout_marginEnd="@dimen/space_10"
+        android:background="@drawable/bg_tag"
+        android:fontFamily="monospace"
+        android:letterSpacing="0.04"
+        android:paddingHorizontal="@dimen/space_6"
+        android:paddingVertical="@dimen/space_2"
+        android:textSize="11sp"
         android:visibility="gone" />
 
-    <!-- Toggle -->
     <com.google.android.material.switchmaterial.SwitchMaterial
         android:id="@+id/switchToggle"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content" />
+        android:layout_height="@dimen/touch_min"
+        android:minWidth="@dimen/touch_min" />
 
 </LinearLayout>

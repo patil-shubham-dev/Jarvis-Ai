@@ -1,50 +1,79 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ═══════════════════════════════════════ -->
-    <!--        JARVIS AI — MINIMALIST LIGHT THEME -->
-    <!-- ═══════════════════════════════════════ -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!--  JARVIS AI — THE QUIET OPERATOR (light)                     -->
+    <!--  Warm paper and ink, hairline separation, one signal rust.   -->
+    <!--  Values verified against WCAG 2.2 AA; see design/tokens.    -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
 
-    <!-- Backgrounds — Warm Cream (Claude Style) -->
-    <color name="bg_main">#F7F5F0</color>
-    <color name="bg_surface">#FDFCFA</color>
-    <color name="bg_surface_elevated">#FFFFFF</color>
-    <color name="bg_card">#F5F2EC</color>
-    <color name="bg_overlay">#80F7F5F0</color>
-    <color name="bg_pill_input">#FDFCFA</color>
+    <!-- Core surfaces -->
+    <color name="paper">#F5F1E8</color>
+    <color name="surface">#FBF8F1</color>
+    <color name="raised">#FFFDF7</color>
+    <color name="card">#EDE7DA</color>
+    <color name="scrim">#99171410</color>
 
-    <!-- Primary Brand — Warm Amber (Claude-inspired) -->
-    <color name="jarvis_primary">#F86607</color> <!-- Warm amber/terracotta -->
-    <color name="jarvis_accent">#FF8425</color>  <!-- Lighter warm amber accent -->
-    
-    <!-- Text — Warm Dark -->
-    <color name="text_primary">#2C2C2C</color>
-    <color name="text_secondary">#6B6560</color>
-    <color name="text_hint">#9A9490</color>
-    <color name="text_error">#CC7A7A</color>
+    <!-- Text and icons -->
+    <color name="ink">#201D18</color>
+    <color name="sub">#5B554B</color>
+    <color name="muted">#6E675D</color>
 
-    <!-- Chat Elements — Warm Tones -->
-    <color name="bubble_user">#F0EBE5</color>
-    <color name="bubble_jarvis">#FFFFFF</color>
-    
-    <!-- Icons — Warm -->
-    <color name="icon_primary">#4A4540</color>
-    <color name="icon_secondary">#8A8580</color>
+    <!-- Signal: live state, current step, hold, trace. Never a large fill. -->
+    <color name="accent">#A8430B</color>
+    <color name="accent_soft">#C45A22</color>
+    <color name="accent_wash">#1FA8430B</color>
 
-    <!-- Dividers & Borders — Warm -->
-    <color name="divider">#E5E0D8</color>
-    <color name="border_subtle">#E5E0D8</color>
-    <color name="border_active">#F86607</color>
+    <!-- Separation. line is decorative; line_strong is for control borders (3:1). -->
+    <color name="line">#DFD7C7</color>
+    <color name="line_strong">#8F8574</color>
 
-    <!-- Status — Warm-toned -->
-    <color name="status_success">#7DAA7D</color>  <!-- Warm sage green -->
-    <color name="status_warning">#D4A050</color>  <!-- Warm amber -->
-    <color name="status_error">#CC7A7A</color>    <!-- Muted warm red -->
-    <color name="status_info">#F86607</color>      <!-- Warm amber -->
+    <!-- Outcomes -->
+    <color name="good">#3F6B45</color>
+    <color name="good_wash">#1F3F6B45</color>
+    <color name="warn">#8A5A12</color>
+    <color name="warn_wash">#1F8A5A12</color>
+    <color name="bad">#9B3A34</color>
+    <color name="bad_wash">#1F9B3A34</color>
 
-    <!-- Transparent -->
+    <!-- Interaction -->
+    <color name="ripple">#1FA8430B</color>
+    <color name="focus_ring">#A8430B</color>
+    <color name="nav_bar">@color/ink</color>
+
+    <!-- ── Legacy names, remapped so existing layouts stay valid ── -->
+    <color name="bg_main">@color/paper</color>
+    <color name="bg_surface">@color/surface</color>
+    <color name="bg_surface_elevated">@color/raised</color>
+    <color name="bg_card">@color/card</color>
+    <color name="bg_overlay">@color/scrim</color>
+    <color name="bg_pill_input">@color/surface</color>
+
+    <color name="jarvis_primary">@color/accent</color>
+    <color name="jarvis_accent">@color/accent</color>
+
+    <color name="text_primary">@color/ink</color>
+    <color name="text_secondary">@color/sub</color>
+    <color name="text_hint">@color/muted</color>
+    <color name="text_error">@color/bad</color>
+
+    <color name="bubble_user">@color/card</color>
+    <color name="bubble_jarvis">@color/raised</color>
+
+    <color name="icon_primary">@color/ink</color>
+    <color name="icon_secondary">@color/sub</color>
+
+    <color name="divider">@color/line</color>
+    <color name="border_subtle">@color/line</color>
+    <color name="border_active">@color/accent</color>
+
+    <color name="status_success">@color/good</color>
+    <color name="status_warning">@color/warn</color>
+    <color name="status_error">@color/bad</color>
+    <color name="status_info">@color/accent</color>
+
     <color name="transparent">#00000000</color>
 
-    <!-- Provider Colors (for BYOK badge) -->
+    <!-- Provider brand colors are not themed: they identify third parties. -->
     <color name="provider_openai">#10A37F</color>
     <color name="provider_anthropic">#FF8425</color>
     <color name="provider_google">#4285F4</color>

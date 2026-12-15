@@ -1,0 +1,103 @@
+<section class="section" id="audit">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>The audit, in plain terms.</h2>
+      <p>The accessibility pass uses WCAG 2.2 AA criteria as the reference; the rest is the design-system and unslop checklists applied to the current XML and Kotlin. “State” describes what ships today.</p>
+    </div>
+
+    <div class="section-body">
+      <table class="audit-table">
+        <thead>
+          <tr><th>Area</th><th>What the current build does</th><th>Proposed</th><th>State</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Text contrast</td>
+            <td>Accent 2.80:1, light accent 2.45:1, hint 2.75:1, error 2.91:1 on cream. Used for labels, links, hints, and the approval header.</td>
+            <td>Accent <code>#A8430B</code> (5.36:1), muted <code>#6E675D</code> (4.95:1), danger <code>#9B3A34</code> (6.11:1). All text roles pass 4.5:1.</td>
+            <td><span class="state fail">FAIL 1.4.3</span></td>
+          </tr>
+          <tr>
+            <td>Non-text contrast</td>
+            <td>Interactive boundaries lean on Material defaults; the green switch and the 1 dp hairlines are inconsistent as state indicators.</td>
+            <td>State is carried by the amber track, ink buttons, and filled status marks, not by hairlines alone. Hairlines stay decorative grouping.</td>
+            <td><span class="state fail">FAIL 1.4.11</span></td>
+          </tr>
+          <tr>
+            <td>Touch targets</td>
+            <td>Header icon buttons 40 dp; overlay Pause/Stop ≈ 28 dp with 6 dp gaps; history delete 40 dp.</td>
+            <td>Minimum 48 dp for every control; overlay actions 44–48 dp in fixed halves; 8 dp minimum separation.</td>
+            <td><span class="state fail">FAIL 2.5.8</span></td>
+          </tr>
+          <tr>
+            <td>Type scale</td>
+            <td>Eleven sizes (9–32 sp), nearly all <code>sans-serif-medium</code>; no named roles.</td>
+            <td>Seven roles: 11 caption, 13 secondary, 15 body, 17 title, 22 headline, 32 display (serif), 10 mono for machine facts.</td>
+            <td><span class="state fail">FAIL</span></td>
+          </tr>
+          <tr>
+            <td>Dark theme</td>
+            <td>A DayNight theme with no <code>values-night</code> palette; every surface hardcodes warm light colours.</td>
+            <td>Out of scope for this pass; recorded as the first roadmap item. A warm dark ramp (ink paper), not an inverted cream.</td>
+            <td><span class="state fail">FAIL</span></td>
+          </tr>
+          <tr>
+            <td>Edge-to-edge &amp; insets</td>
+            <td>Status and navigation bar colours come from the theme; activities do not apply window insets, and the overlay card is placed at y = 72 px.</td>
+            <td>Apply status, navigation, cutout, and IME insets; anchor the approval card below the status bar and above the keyboard.</td>
+            <td><span class="state fail">FAIL</span></td>
+          </tr>
+          <tr>
+            <td>Icons</td>
+            <td>Vector icons, PNG logo, unicode glyphs in the timeline, emoji in a status message, and repeated icons with different meanings.</td>
+            <td>One line-icon set at 16/18 px, 1.5 stroke, one meaning each; no glyphs or emoji as UI.</td>
+            <td><span class="state fail">FAIL</span></td>
+          </tr>
+          <tr>
+            <td>Labels for controls</td>
+            <td>Header <code>ImageButton</code>s and the send/mic buttons have no <code>contentDescription</code>; the approval input has no label.</td>
+            <td>Every icon-only control gets a spoken name; the approval message field gets a visible label and hint.</td>
+            <td><span class="state fail">FAIL 4.1.2</span></td>
+          </tr>
+          <tr>
+            <td>Motion</td>
+            <td>Continuous orb pulse, 1 s overlay fades, 20 ms typing; no reduced-motion handling.</td>
+            <td>Motion only for state change; honour the system animator scale; text appears instantly.</td>
+            <td><span class="state fail">FAIL</span></td>
+          </tr>
+          <tr>
+            <td>Localization</td>
+            <td>Many layout strings are hardcoded (<code>Jarvis</code>, <code>Task History</code>, <code>AI Provider</code>, <code>Apply Configuration</code>…).</td>
+            <td>All user-visible strings in <code>strings.xml</code>, sentence case, no concatenation.</td>
+            <td><span class="state fail">FAIL</span></td>
+          </tr>
+          <tr>
+            <td>Announcements</td>
+            <td>The approval title is an assertive live region (good); task progress messages are ordinary chat items with no live region.</td>
+            <td>Keep the approval live region; announce task state changes politely from the task strip, not every chat token.</td>
+            <td><span class="state pass">PARTIAL</span></td>
+          </tr>
+          <tr>
+            <td>Consent clarity</td>
+            <td>One-time approval is enforced in code but not stated on the card; no target app, no scope, no “always allow”.</td>
+            <td>Card states app, recipient, package, scope, and “one-time · no auto-approve”; the fallback notification repeats the same choices.</td>
+            <td><span class="state pass">PARTIAL</span></td>
+          </tr>
+          <tr>
+            <td>Empty / loading / error</td>
+            <td>Empty history is one grey line; chat empty is blank; the splash has a hidden authenticating label.</td>
+            <td>Each state names what it is, what happens next, and offers the one action that resolves it.</td>
+            <td><span class="state fail">FAIL</span></td>
+          </tr>
+          <tr>
+            <td>Version truth</td>
+            <td>“4.5.0 Premium” in strings vs “v4.0.0” in Settings.</td>
+            <td>One version from <code>BuildConfig</code>, shown once per screen that needs it.</td>
+            <td><span class="state fail">FAIL</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="note" style="max-width:760px"><b>Not a code review.</b> These are design findings with file evidence. The consent logic, fail-closed behaviour, privacy pause, and history retention were read and are treated as product truth, not as problems to redesign away.</p>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- System bar icon polarity. Light theme needs dark icons, dark theme light icons. -->
+    <bool name="light_system_bars">true</bool>
+</resources>

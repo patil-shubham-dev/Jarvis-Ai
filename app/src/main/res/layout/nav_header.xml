@@ -4,46 +4,56 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@color/surface"
     android:orientation="vertical"
-    android:padding="24dp"
-    android:background="@color/bg_surface">
+    android:paddingHorizontal="@dimen/space_16"
+    android:paddingTop="@dimen/space_20">
 
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
+        android:layout_marginBottom="@dimen/space_16"
         android:gravity="center_vertical"
-        android:layout_marginBottom="24dp">
+        android:orientation="horizontal">
 
         <ImageView
             android:layout_width="32dp"
             android:layout_height="32dp"
-            android:src="@drawable/ic_jarvis_logo"
-            android:layout_marginEnd="12dp" />
+            android:layout_marginEnd="@dimen/space_10"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_jarvis_logo" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Jarvis"
-            android:textColor="@color/text_primary"
-            android:textSize="22sp"
-            android:fontFamily="serif" />
+            android:fontFamily="serif"
+            android:text="@string/chat_wordmark"
+            android:textColor="@color/ink"
+            android:textSize="24sp" />
     </LinearLayout>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnSidebarNewChat"
+        style="@style/Widget.JarvisAI.Button"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:text="New Chat"
-        android:textColor="@color/text_primary"
-        app:backgroundTint="@color/bg_card"
-        app:cornerRadius="28dp"
-        app:icon="@drawable/ic_new_chat"
-        app:iconTint="@color/text_primary"
-        app:strokeColor="@color/divider"
-        app:strokeWidth="1dp"
-        android:textAllCaps="false"
+        android:layout_height="@dimen/touch_min"
         android:gravity="start|center_vertical"
-        android:paddingHorizontal="16dp" />
+        android:paddingHorizontal="@dimen/space_12"
+        android:text="@string/nav_new_chat"
+        app:icon="@drawable/ic_new_chat" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_20"
+        android:layout_marginBottom="@dimen/space_8"
+        android:text="@string/nav_recent"
+        android:textAppearance="@style/TextAppearance.JarvisAI.Meta" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/hairline"
+        android:background="@color/line" />
 
 </LinearLayout>

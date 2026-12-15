@@ -47,6 +47,13 @@ When you first launch Jarvis, you'll be prompted for several permissions:
 4. Find "Jarvis AI" and toggle it ON.
 5. Return to the app.
 
+### Screen Capture (For Visual Mode)
+
+Jarvis asks for Android's one-time screen-capture consent when a task needs to
+see pixels that the accessibility tree cannot describe. The agreed rules for
+when capture is allowed, how sensitive screens are handled, and how long
+history is kept are in [MOBILE_CONTROL.md](MOBILE_CONTROL.md).
+
 ### Microphone Permission (For Voice Input)
 
 1. Grant when prompted, or manually enable in Settings > Apps > Jarvis AI > Permissions > Microphone.
@@ -216,7 +223,7 @@ To view your memory modules:
 ## Privacy & Security Checklist
 
 - [ ] API key is stored encrypted on your device.
-- [ ] All memory modules are local; no data leaves your device without permission.
+- [ ] Memory and task history stay on the device. When Jarvis uses a cloud AI, the conversation and the screen state needed for the task are sent to the configured provider. Sensitive screens must be excluded; see [MOBILE_CONTROL.md](MOBILE_CONTROL.md).
 - [ ] Biometric lock is enabled to protect unauthorized access.
 - [ ] Accessibility Service is only used for device automation, not data collection.
 - [ ] Regular backups of memory modules are recommended (manual export).

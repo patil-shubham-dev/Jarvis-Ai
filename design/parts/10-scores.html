@@ -1,0 +1,72 @@
+<section class="section" id="scores">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Scored, not vibed.</h2>
+      <p>The design-system rubric scores ten dimensions from 0 to 10. It is stricter than the per-screen impression in the gallery: this one scores the system and the shipped build, so dark mode and accessibility drag the mean down to <b>4.8</b>. The proposed direction, as drawn, reaches <b>8.0</b>; dark mode stays a roadmap item, so it is not credited.</p>
+    </div>
+
+    <div class="section-body">
+      <div class="score-grid">
+        <div class="dim"><div class="name">Colour consistency</div><div class="num">6<span>/10</span></div><div class="bar"><i style="width:60%"></i></div></div>
+        <div class="dim"><div class="name">Typography hierarchy</div><div class="num">5<span>/10</span></div><div class="bar"><i class="mid" style="width:50%"></i></div></div>
+        <div class="dim"><div class="name">Spacing rhythm</div><div class="num">6<span>/10</span></div><div class="bar"><i style="width:60%"></i></div></div>
+        <div class="dim"><div class="name">Component consistency</div><div class="num">5<span>/10</span></div><div class="bar"><i class="mid" style="width:50%"></i></div></div>
+        <div class="dim"><div class="name">Responsive behaviour</div><div class="num">4<span>/10</span></div><div class="bar"><i class="mid" style="width:40%"></i></div></div>
+        <div class="dim"><div class="name">Dark mode</div><div class="num">1<span>/10</span></div><div class="bar"><i class="low" style="width:10%"></i></div></div>
+        <div class="dim"><div class="name">Animation</div><div class="num">5<span>/10</span></div><div class="bar"><i class="mid" style="width:50%"></i></div></div>
+        <div class="dim"><div class="name">Accessibility</div><div class="num">4<span>/10</span></div><div class="bar"><i class="mid" style="width:40%"></i></div></div>
+        <div class="dim"><div class="name">Information density</div><div class="num">6<span>/10</span></div><div class="bar"><i style="width:60%"></i></div></div>
+        <div class="dim"><div class="name">Polish</div><div class="num">6<span>/10</span></div><div class="bar"><i style="width:60%"></i></div></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;gap:24px;padding:12px 0 0;font-size:10.5px;color:var(--muted)">
+        <span>Mean now · 4.8</span>
+        <span>Mean proposed · 8.0</span>
+        <span>Highest-leverage fix · text contrast, then the timeline</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="roadmap">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>What to fix first.</h2>
+      <p>Ordered by user harm, not by visual payoff. The first phase is small enough to land on the current branch; the second needs a design decision about dark mode; the third is product work, not polish.</p>
+    </div>
+
+    <div class="section-body roadmap">
+      <div class="phase now">
+        <div class="when">NOW · this branch</div>
+        <h3>Legibility and consent</h3>
+        <ul>
+          <li>Replace the two ambers with one <code>#A8430B</code> accent; keep a tint for fills only.</li>
+          <li>Fix the timeline: ink text on paper, drawn icons, step count, progress.</li>
+          <li>Raise every overlay control to 48 dp and give Stop its own region.</li>
+          <li>Rebuild the approval card around app, recipient, scope, and “one-time”.</li>
+          <li>Add content descriptions to every icon-only control; move hardcoded strings.</li>
+        </ul>
+      </div>
+      <div class="phase next">
+        <div class="when">NEXT · needs a design decision</div>
+        <h3>Platform fit</h3>
+        <ul>
+          <li>A warm dark ramp (<code>values-night</code>), designed, not inverted.</li>
+          <li>Edge-to-edge insets for every activity, and IME-aware card placement.</li>
+          <li>Honour the system animation scale; stop the idle orb pulse.</li>
+          <li>Tablet and foldable layouts: settings two-pane, chat max width, drawer → rail.</li>
+          <li>Replace the 10-dimension ad hoc type with the seven roles in code, not only in this board.</li>
+        </ul>
+      </div>
+      <div class="phase later">
+        <div class="when">LATER · product work</div>
+        <h3>Make the trust surfaces earn it</h3>
+        <ul>
+          <li>Memory as a real, searchable, manageable feature rather than 16 stamps.</li>
+          <li>A proactive suggestion model with opt-out and a reason for every card.</li>
+          <li>Per-app selector precision on the approval card (contact, file, amount).</li>
+          <li>History that explains outcomes, not only timestamps.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>

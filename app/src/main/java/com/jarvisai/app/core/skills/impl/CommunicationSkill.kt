@@ -14,11 +14,20 @@ class CommunicationSkill(
 ) : BaseSkill(context, accessibility) {
 
     override suspend fun execute(params: Map<String, Any>): SkillResult {
-        val type = params["type"] as? String ?: "whatsapp"
+        val type = (params["type"] as? String ?: "whatsapp").lowercase()
+
+        // Status posts only drive the in-app chat timeline; they have no
+        // recipient or content and must not be blocked by those checks.
+        if (type == "post_status") {
+            val text = params["text"] as? String ?: ""
+            skillManager?.postStatus(text)
+            return SkillResult(true, "Status posted")
+        }
+
         val recipient = params["recipient"] as? String ?: return SkillResult(false, "Missing recipient", errorType = ErrorType.UNKNOWN)
         val content = params["content"] as? String ?: return SkillResult(false, "Missing content", errorType = ErrorType.UNKNOWN)
         
-        return when (type.lowercase()) {
+        return when (type) {
             "email" -> {
                 val subject = params["subject"] as? String ?: "No Subject"
                 val success = EmailAgent.sendEmail(recipient, subject, content)
@@ -27,11 +36,6 @@ class CommunicationSkill(
             "whatsapp" -> {
                 val success = WhatsAppAgent.sendMessage(recipient, content)
                 SkillResult(success, if (success) "WhatsApp message sent" else "Failed to send WhatsApp message")
-            }
-            "post_status" -> {
-                val text = params["text"] as? String ?: ""
-                skillManager?.postStatus(text)
-                SkillResult(true, "Status posted")
             }
             else -> SkillResult(false, "Unknown communication type: ${params["type"]}", errorType = ErrorType.UNKNOWN)
         }

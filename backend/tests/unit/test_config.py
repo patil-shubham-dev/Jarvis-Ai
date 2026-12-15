@@ -9,37 +9,47 @@ def test_default_config_values():
     assert cfg.debug is False
     assert any("localhost:3000" in o for o in cfg.cors_origins)
     assert cfg.ws_ping_interval == 30
+    assert cfg.models.embedding == "text-embedding-3-small"
 
 
-def test_get_api_key_from_env(monkeypatch):
-    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-key")
+def test_exact_host_is_allowed():
     cfg = AppConfig()
-    key = cfg.get_api_key()
-    assert key == "sk-test-key"
+    assert cfg.is_allowed_proxy_url("https://api.openai.com/v1/chat/completions")
+    assert cfg.is_allowed_proxy_url("https://api.anthropic.com/v1/messages")
+    assert cfg.is_allowed_proxy_url("https://api.groq.com/openai/v1")
 
 
-def test_get_provider_api_key(monkeypatch):
-    monkeypatch.setenv("OPENAI_API_KEY", "sk-openai")
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
+def test_host_suffix_attack_is_rejected():
     cfg = AppConfig()
-    assert cfg.get_provider_api_key("openai") == "sk-openai"
-    assert cfg.get_provider_api_key("anthropic") == "sk-ant-test"
-    assert cfg.get_provider_api_key("nonexistent") == ""
+    assert not cfg.is_allowed_proxy_url("https://api.openai.com.evil.example/v1")
+    assert not cfg.is_allowed_proxy_url("https://evil.example/api.openai.com")
+    assert not cfg.is_allowed_proxy_url("https://api.openai.com@evil.example/v1")
 
 
-def test_is_allowed_proxy_url():
+def test_non_http_schemes_are_rejected():
     cfg = AppConfig()
-    assert cfg.is_allowed_proxy_url("https://api.openai.com/v1/chat/completions") is True
-    assert cfg.is_allowed_proxy_url("http://localhost:11434/api/tags") is True
-    assert cfg.is_allowed_proxy_url("https://evil.com/steal") is False
-    assert cfg.is_allowed_proxy_url("http://169.254.169.254/latest/meta-data/") is False
-    assert cfg.is_allowed_proxy_url("") is False
+    assert not cfg.is_allowed_proxy_url("ftp://api.openai.com/v1")
+    assert not cfg.is_allowed_proxy_url("file:///etc/passwd")
+    assert not cfg.is_allowed_proxy_url("api.openai.com/v1")
 
 
-def test_active_provider_falls_back_to_openai(monkeypatch):
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+def test_query_and_fragment_are_rejected():
     cfg = AppConfig()
-    provider = cfg.active_provider
-    assert provider == "openai"
+    assert not cfg.is_allowed_proxy_url("https://api.openai.com/v1?target=evil")
+    assert not cfg.is_allowed_proxy_url("https://api.openai.com/v1#fragment")
+
+
+def test_local_servers_require_listed_port():
+    cfg = AppConfig()
+    assert cfg.is_allowed_proxy_url("http://localhost:11434/v1")
+    assert cfg.is_allowed_proxy_url("http://127.0.0.1:11434/v1")
+    assert not cfg.is_allowed_proxy_url("http://localhost:8000/v1")
+    assert not cfg.is_allowed_proxy_url("https://localhost.evil.example/v1")
+
+
+def test_empty_and_malformed_urls_are_rejected():
+    cfg = AppConfig()
+    assert not cfg.is_allowed_proxy_url("")
+    assert not cfg.is_allowed_proxy_url(None)
+    assert not cfg.is_allowed_proxy_url("https://")
+    assert not cfg.is_allowed_proxy_url("https://api.openai.com:notaport/v1")

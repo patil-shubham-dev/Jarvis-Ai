@@ -1,0 +1,187 @@
+<section class="section" id="surfaces">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Every surface,<br>before and after.</h2>
+      <p>Sixteen screens reconstructed from their layouts and Kotlin: six conversation surfaces, three settings and history surfaces, and seven overlay or device-control surfaces. Use the filter to move between groups, or the Current / Proposed switch above to hide one side. Callout numbers name the changes.</p>
+    </div>
+
+    <div class="gallery-bar" role="group" aria-label="Filter surfaces">
+      <button class="filter" type="button" data-filter="all" aria-pressed="true">All</button>
+      <button class="filter" type="button" data-filter="chat" aria-pressed="false">Chat</button>
+      <button class="filter" type="button" data-filter="settings" aria-pressed="false">Settings &amp; history</button>
+      <button class="filter" type="button" data-filter="overlay" aria-pressed="false">Overlays &amp; control</button>
+      <span class="gallery-count">16 surfaces · 4 screens reconstructed · 12 from layout</span>
+    </div>
+
+    <article class="surface" data-group="chat">
+      <div class="surface-head">
+        <div>
+          <h3>Splash</h3>
+          <div class="surface-where">activity_splash.xml · SplashActivity</div>
+        </div>
+        <div class="scores"><span class="from">6.8</span><span class="arrow">→</span><span class="to">8.7</span><span class="delta">+1.9</span></div>
+      </div>
+      <div class="pair">
+        <figure class="shot current">
+          <div class="phone" role="img" aria-label="Current splash: warm cream background, glowing logo, Jarvis AI wordmark with wide letterspacing, tagline, hidden authenticating label.">
+            <span class="punch"></span>
+            <div class="screen current">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <div class="c-splash-body">
+                <div class="c-glow"></div>
+                <img class="c-splash-logo" src="assets/jarvis-logo.png" alt="">
+                <div class="c-splash-word">JARVIS AI</div>
+                <div class="c-splash-tag">Your AI. Always ready.</div>
+                <div class="c-splash-auth">AUTHENTICATING…</div>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+          </div>
+          <figcaption class="shot-label"><i></i>Current</figcaption>
+        </figure>
+
+        <figure class="shot proposed">
+          <div class="phone" role="img" aria-label="Proposed splash: the same cream world, a smaller rounded mark, serif Jarvis wordmark, a short amber progress trace, one tagline, and a quiet secure line.">
+            <span class="punch"></span>
+            <div class="screen proposed">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <div class="p-splash-body">
+                <div class="p-splash-mark"><img src="assets/jarvis-logo.png" alt=""></div>
+                <div class="p-splash-word">Jarvis</div>
+                <div class="p-trace" aria-hidden="true"><i></i></div>
+                <p class="p-splash-tag">Your AI. Always ready.</p>
+                <div class="p-secure"><svg><use href="#i-lock"/></svg><span class="mono">ON-DEVICE MEMORY</span></div>
+              </div>
+              <div class="p-splash-foot"><span>v4.5.0</span><span>·</span><span>BYOK</span></div>
+              <div class="nbar"><i></i></div>
+            </div>
+            <span class="callout" style="top:120px;left:26px" data-label="The mark becomes a rounded app tile, not a free-floating sticker.">1</span>
+            <span class="callout" style="top:210px;right:24px" data-label="The trace replaces the pulse: it says something is loading without looping decoration.">2</span>
+            <span class="callout" style="bottom:120px;right:30px" data-label="Version and privacy posture are stated once, quietly, instead of a hidden authenticating label.">3</span>
+          </div>
+          <figcaption class="shot-label"><i></i>Proposed</figcaption>
+        </figure>
+      </div>
+      <div class="notes">
+        <div>
+          <h4>WHAT’S WRONG NOW</h4>
+          <ul>
+            <li>Wide 0.15 tracking on the wordmark plus 0.08 on the tagline; both read as decoration rather than voice.</li>
+            <li>The radial glow is a soft blob behind the logo with no job; the logo itself is a square sticker on a cream field.</li>
+            <li>“Authenticating…” is 12 sp amber at 2.8:1 and hidden by default, so the screen is usually silent while it waits.</li>
+          </ul>
+        </div>
+        <div class="fix">
+          <h4>WHAT CHANGES</h4>
+          <ul>
+            <li>Serif wordmark at 31 sp, no tracking, with the mark as a 16 dp-radius tile.</li>
+            <li>A 1 px trace with a single amber dot: the signature, used here for the first time.</li>
+            <li>One quiet footer line for version and BYOK, and the lock line for on-device memory.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <article class="surface" data-group="chat">
+      <div class="surface-head">
+        <div>
+          <h3>Onboarding · overlay step</h3>
+          <div class="surface-where">bottom_sheet_onboarding.xml · OnboardingBottomSheet</div>
+        </div>
+        <div class="scores"><span class="from">5.8</span><span class="arrow">→</span><span class="to">8.6</span><span class="delta">+2.8</span></div>
+      </div>
+      <div class="pair">
+        <figure class="shot current">
+          <div class="phone" role="img" aria-label="Current onboarding: chat visible behind a dark scrim, bottom sheet with drag handle, glowing permission icon, three step dots, title Floating Assistant, description, wide amber grant button, skip link.">
+            <span class="punch"></span>
+            <div class="screen current">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <div class="c-onb-stage">
+                <div class="c-onb-ghost">
+                  <div class="cu-hdr"><span class="cu-ib"><svg><use href="#i-menu"/></svg></span><span class="cu-title">Jarvis</span><span class="cu-ib"><svg><use href="#i-gear"/></svg></span></div>
+                  <div class="c-onb-lines"><i></i><i></i><i></i></div>
+                  <div class="cu-inputwrap"><div class="cu-input"><span class="cu-ib"><svg><use href="#i-mic"/></svg></span><span class="ph">Ask Jarvis anything…</span><span class="cu-ib" style="color:var(--accent2)"><svg><use href="#i-send"/></svg></span></div></div>
+                </div>
+                <div class="c-onb-scrim"></div>
+                <div class="c-onb-sheet">
+                  <div class="c-onb-grip"></div>
+                  <div class="c-onb-icon"><svg><use href="#i-overlay"/></svg></div>
+                  <div class="c-onb-steps"><i class="on"></i><i></i><i></i></div>
+                  <h5 class="c-onb-title">Floating Assistant</h5>
+                  <p class="c-onb-desc">Jarvis needs overlay permission to appear smoothly over other apps when you need help.</p>
+                  <div class="c-onb-primary">Grant Overlay Permission</div>
+                  <div class="c-onb-skip">Skip for now</div>
+                </div>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+          </div>
+          <figcaption class="shot-label"><i></i>Current</figcaption>
+        </figure>
+
+        <figure class="shot proposed">
+          <div class="phone" role="img" aria-label="Proposed onboarding: the same step as a structured permission sheet with a progress bar, step counter, an illustration, a serif title, a plain explanation, a why-it-matters note, and one dark action button.">
+            <span class="punch"></span>
+            <div class="screen proposed">
+              <div class="sbar"><span>9:41</span><div class="status-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div></div>
+              <div class="p-onb-stage">
+                <div class="p-onb-ghost">
+                  <img src="assets/jarvis-logo.png" alt="" style="width:28px;height:28px;border-radius:7px">
+                  <div class="p-trace"><i></i></div>
+                  <span>Setting up Jarvis</span>
+                </div>
+                <div class="p-onb-scrim"></div>
+                <div class="p-onb-sheet">
+                  <div class="p-onb-grip"></div>
+                  <div class="p-onb-progress"><i class="on"></i><i></i><i></i></div>
+                  <div class="p-onb-meta"><span class="mono">STEP 1 OF 3</span><span>Permissions</span></div>
+                  <div class="p-onb-art">
+                    <svg viewBox="0 0 150 66" fill="none" aria-hidden="true">
+                      <rect x="8" y="10" width="88" height="46" rx="7" stroke="#c9bda9"/>
+                      <rect x="18" y="21" width="34" height="4" rx="2" fill="#d8cebc"/>
+                      <rect x="18" y="30" width="52" height="4" rx="2" fill="#e4dbcb"/>
+                      <rect x="18" y="39" width="42" height="4" rx="2" fill="#e4dbcb"/>
+                      <circle cx="112" cy="33" r="18" fill="#f0e0d3"/>
+                      <circle cx="112" cy="33" r="11" stroke="#a8430b" stroke-width="1.6"/>
+                      <circle cx="112" cy="33" r="4" fill="#a8430b"/>
+                      <path d="M96 33h-14" stroke="#a8430b" stroke-dasharray="2 3"/>
+                    </svg>
+                  </div>
+                  <h5 class="p-onb-title">Let Jarvis float over other apps</h5>
+                  <p class="p-onb-desc">The overlay is how the orb, the Stop button, and approval cards appear while Jarvis works in another app. Without it, a task cannot start.</p>
+                  <div class="p-onb-note"><svg><use href="#i-shield"/></svg><span>You can revoke this any time in Android settings. Jarvis never reads the screen through the overlay.</span></div>
+                  <div class="p-onb-primary">Grant overlay access</div>
+                  <div class="p-onb-skip">Not now</div>
+                  <div class="p-onb-later mono">NEXT: ACCESSIBILITY · THEN API KEY</div>
+                </div>
+              </div>
+              <div class="nbar"><i></i></div>
+            </div>
+            <span class="callout" style="top:182px;right:-24px" data-label="A progress bar and step counter replace three unlabeled dots.">1</span>
+            <span class="callout" style="top:302px;right:-24px" data-label="The title says what the user gets, and the note says why it matters and what it never does.">2</span>
+            <span class="callout" style="top:480px;right:-24px" data-label="One full-width action; skip is a quiet text link, not a competing button.">3</span>
+          </div>
+          <figcaption class="shot-label"><i></i>Proposed</figcaption>
+        </figure>
+      </div>
+      <div class="notes">
+        <div>
+          <h4>WHAT’S WRONG NOW</h4>
+          <ul>
+            <li>A 58 dp icon sits inside a radial glow inside a bottom sheet: three levels of decoration before any explanation.</li>
+            <li>The step dots are green when active, from <code>bg_badge_success</code>, so “current step” reads as “done”.</li>
+            <li>The overlay step never says that a task cannot start without it, or that it is revocable.</li>
+            <li>The amber button uses cream text at 2.8:1, and the sheet’s 26 dp radius does not match the 28 dp theme shape.</li>
+          </ul>
+        </div>
+        <div class="fix">
+          <h4>WHAT CHANGES</h4>
+          <ul>
+            <li>A small illustration of the real relationship: app card, orb, dashed connection.</li>
+            <li>Progress is a 3-part rule, not dots; the step counter is mono metadata.</li>
+            <li>One dark action, one text skip, and a “next” line so the flow is predictable.</li>
+            <li>Copy names the benefit, the dependency, and the limit in that order.</li>
+          </ul>
+        </div>
+      </div>
+    </article>

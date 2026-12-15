@@ -10,7 +10,6 @@ class VectorDB:
     def __init__(self, persist_directory: str = "./chroma_db"):
         self.persist_directory = persist_directory
         self.client = chromadb.PersistentClient(path=self.persist_directory)
-        self._loop = asyncio.get_event_loop()
         self._executor = None
         self._init_collections()
 
@@ -20,7 +19,7 @@ class VectorDB:
         logger.info("ChromaDB collections initialized")
 
     async def _run_sync(self, fn, *args, **kwargs):
-        loop = asyncio.get_event_loop()
+        loop = asyncio.get_running_loop()
         return await loop.run_in_executor(self._executor, functools.partial(fn, *args, **kwargs))
 
     async def add_conversation_async(self, text: str, metadata: Dict[str, Any], id: str):

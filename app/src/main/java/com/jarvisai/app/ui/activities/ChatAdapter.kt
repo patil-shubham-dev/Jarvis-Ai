@@ -1,17 +1,21 @@
 package com.jarvisai.app.ui.activities
 
+import android.animation.ValueAnimator
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.card.MaterialCardView
+import com.jarvisai.app.R
 import com.jarvisai.app.data.models.ChatMessage
 import com.jarvisai.app.data.models.MessageRole
-import com.jarvisai.app.databinding.ItemMessageUserBinding
 import com.jarvisai.app.databinding.ItemMessageAssistantBinding
+import com.jarvisai.app.databinding.ItemMessageUserBinding
 import io.noties.markwon.Markwon
-import android.animation.ValueAnimator
 
 class ChatAdapter : ListAdapter<ChatMessage, RecyclerView.ViewHolder>(ChatMessageDiffCallback()) {
     private var markwon: Markwon? = null
@@ -43,16 +47,20 @@ class ChatAdapter : ListAdapter<ChatMessage, RecyclerView.ViewHolder>(ChatMessag
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         when (holder) {
-            is UserViewHolder -> holder.bind(getItem(position))
-            is AssistantViewHolder -> holder.bind(getItem(position))
+            is UserViewHolder -> holder.bind(getItem(position), position)
+            is AssistantViewHolder -> holder.bind(getItem(position), position)
         }
     }
 
     inner class UserViewHolder(private val binding: ItemMessageUserBinding) :
         RecyclerView.ViewHolder(binding.root) {
-        fun bind(message: ChatMessage) {
+        fun bind(message: ChatMessage, position: Int) {
             markwon?.setMarkdown(binding.textMessage, message.content)
+            // One time per exchange: the assistant reply carries it, except
+            // when a user message is the last thing in the thread.
             binding.textTimestamp.text = formatTime(message.timestamp)
+            binding.textTimestamp.visibility =
+                if (position == itemCount - 1) View.VISIBLE else View.GONE
         }
     }
 
@@ -61,63 +69,91 @@ class ChatAdapter : ListAdapter<ChatMessage, RecyclerView.ViewHolder>(ChatMessag
         var isError = false
         private var thinkingAnimator: ValueAnimator? = null
 
-        fun bind(message: ChatMessage) {
-            val displayContent = message.content
+        fun bind(message: ChatMessage, position: Int) {
+            stopThinkingAnimation()
+            resetAppearance()
 
-            if (isError) {
-                binding.imageAvatar.visibility = android.view.View.GONE
-                binding.textAssistantName.visibility = android.view.View.VISIBLE
-                binding.textAssistantName.text = "ERROR"
-                binding.textAssistantName.setTextColor(
-                    android.graphics.Color.parseColor("#CC7A7A")
-                )
-                binding.textTimestamp.visibility = android.view.View.VISIBLE
-                binding.root.setPadding(16, 16, 16, 16)
-                binding.textMessage.textSize = 13f
-                binding.textMessage.alpha = 0.9f
-                (binding.textMessage.parent.parent as? com.google.android.material.card.MaterialCardView)?.apply {
-                    setCardBackgroundColor(android.graphics.Color.parseColor("#1ACC7A7A"))
-                    strokeColor = android.graphics.Color.parseColor("#66CC7A7A")
-                    strokeWidth = 1
-                }
-            } else if (message.isSystemUpdate) {
-                binding.imageAvatar.visibility = android.view.View.GONE
-                binding.textAssistantName.visibility = android.view.View.GONE
-                binding.textTimestamp.visibility = android.view.View.GONE
-                binding.root.setPadding(48, 4, 16, 4)
-
-                binding.textMessage.textSize = 13f
-                binding.textMessage.alpha = 0.7f
-                (binding.textMessage.parent.parent as? com.google.android.material.card.MaterialCardView)?.apply {
-                    setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
-                    strokeWidth = 0
-                }
-            } else {
-                binding.imageAvatar.visibility = android.view.View.VISIBLE
-                binding.textAssistantName.visibility = android.view.View.VISIBLE
-                binding.textAssistantName.text = "JARVIS"
-                binding.textAssistantName.setTextColor(
-                    android.graphics.Color.parseColor("#FF8425")
-                )
-                binding.textTimestamp.visibility = android.view.View.VISIBLE
-                binding.root.setPadding(16, 16, 16, 16)
-                binding.textMessage.textSize = 15f
-                binding.textMessage.alpha = 1f
-                (binding.textMessage.parent.parent as? com.google.android.material.card.MaterialCardView)?.apply {
-                    setCardBackgroundColor(android.graphics.Color.WHITE)
-                    strokeColor = android.graphics.Color.parseColor("#E5E0D8")
-                    strokeWidth = 1
-                }
+            when {
+                isError -> bindError(message)
+                message.isSystemUpdate -> bindSystemUpdate(message)
+                else -> bindAssistant(message)
             }
 
-            if (!isError && displayContent == THINKING_PLACEHOLDER) {
+            if (!isError && message.content == THINKING_PLACEHOLDER) {
                 startThinkingAnimation(binding.textMessage)
             } else {
                 stopThinkingAnimation()
-                binding.textMessage.alpha = if (isError) 0.9f else if (message.isSystemUpdate) 0.7f else 1f
-                markwon?.setMarkdown(binding.textMessage, displayContent)
             }
             binding.textTimestamp.text = formatTime(message.timestamp)
+            binding.textTimestamp.visibility = when {
+                message.isSystemUpdate && !isError -> View.GONE
+                shouldShowAssistantTime(position) -> View.VISIBLE
+                else -> View.GONE
+            }
+        }
+
+        private fun resetAppearance() {
+            val context = binding.root.context
+            binding.imageAvatar.visibility = View.VISIBLE
+            binding.textAssistantName.visibility = View.GONE
+            binding.textMessage.alpha = 1f
+            binding.textMessage.textSize = 15f
+            binding.root.setPadding(
+                dp(16), dp(6), dp(16), dp(6)
+            )
+            binding.cardMessage.setCardBackgroundColor(
+                ContextCompat.getColor(context, R.color.raised)
+            )
+            binding.cardMessage.strokeColor = ContextCompat.getColor(context, R.color.line)
+            binding.cardMessage.strokeWidth = dp(1)
+            binding.textMessage.setTextColor(ContextCompat.getColor(context, R.color.ink))
+        }
+
+        private fun bindError(message: ChatMessage) {
+            val context = binding.root.context
+            binding.imageAvatar.visibility = View.GONE
+            binding.textAssistantName.visibility = View.VISIBLE
+            binding.textAssistantName.text = context.getString(R.string.message_error_label)
+            binding.textAssistantName.setTextColor(ContextCompat.getColor(context, R.color.bad))
+            binding.cardMessage.setCardBackgroundColor(
+                ContextCompat.getColor(context, R.color.bad_wash)
+            )
+            binding.cardMessage.strokeColor = ContextCompat.getColor(context, R.color.bad)
+            binding.cardMessage.strokeWidth = dp(1)
+            binding.textMessage.setTextColor(ContextCompat.getColor(context, R.color.ink))
+            binding.textMessage.textSize = 14f
+            binding.textMessage.alpha = 1f
+            markwon?.setMarkdown(binding.textMessage, message.content)
+        }
+
+        private fun bindSystemUpdate(message: ChatMessage) {
+            val context = binding.root.context
+            // Progress belongs in the strip. Any status line that still lands
+            // in the thread reads as a quiet trace, not a second bubble.
+            binding.imageAvatar.visibility = View.GONE
+            binding.textAssistantName.visibility = View.GONE
+            binding.textTimestamp.visibility = View.GONE
+            binding.root.setPadding(dp(16), dp(2), dp(16), dp(2))
+            binding.cardMessage.setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
+            binding.cardMessage.strokeWidth = 0
+            binding.textMessage.setTextColor(ContextCompat.getColor(context, R.color.sub))
+            binding.textMessage.textSize = 13f
+            binding.textMessage.alpha = 1f
+            markwon?.setMarkdown(binding.textMessage, message.content)
+        }
+
+        private fun bindAssistant(message: ChatMessage) {
+            binding.imageAvatar.visibility = View.VISIBLE
+            binding.textAssistantName.visibility = View.GONE
+            binding.textMessage.alpha = 1f
+            markwon?.setMarkdown(binding.textMessage, message.content)
+        }
+
+        private fun shouldShowAssistantTime(position: Int): Boolean {
+            if (position == itemCount - 1) return true
+            val next = getItem(position + 1)
+            return next.role != MessageRole.ASSISTANT ||
+                next.timestamp - getItem(position).timestamp > GROUP_WINDOW_MS
         }
 
         private fun startThinkingAnimation(textView: TextView) {
@@ -145,6 +181,9 @@ class ChatAdapter : ListAdapter<ChatMessage, RecyclerView.ViewHolder>(ChatMessag
             thinkingAnimator?.cancel()
             thinkingAnimator = null
         }
+
+        private fun dp(value: Int): Int =
+            (value * binding.root.resources.displayMetrics.density).toInt()
     }
 
     private fun formatTime(timestamp: Long): String {
@@ -158,12 +197,15 @@ class ChatAdapter : ListAdapter<ChatMessage, RecyclerView.ViewHolder>(ChatMessag
         }
 
         override fun areContentsTheSame(oldItem: ChatMessage, newItem: ChatMessage): Boolean {
-            return oldItem.content == newItem.content && oldItem.timestamp == newItem.timestamp
+            return oldItem.content == newItem.content &&
+                oldItem.timestamp == newItem.timestamp &&
+                oldItem.isSystemUpdate == newItem.isSystemUpdate
         }
     }
 
     companion object {
         private const val THINKING_PLACEHOLDER = "Jarvis is thinking"
+        private const val GROUP_WINDOW_MS = 2 * 60 * 1000L
         private const val VIEW_TYPE_USER = 1
         private const val VIEW_TYPE_ASSISTANT = 2
         private const val VIEW_TYPE_ERROR = 3

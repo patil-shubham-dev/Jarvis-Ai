@@ -53,6 +53,15 @@ class JarvisBackgroundService : Service() {
     private fun startCustomHotwordDetection(accessKey: String) {
         if (isListening.get()) return
 
+        if (androidx.core.content.ContextCompat.checkSelfPermission(
+                this,
+                android.Manifest.permission.RECORD_AUDIO
+            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            Log.w(TAG, "Microphone permission not granted; hotword listening stays off.")
+            return
+        }
+
         try {
             val keywordPath = "${applicationContext.filesDir.absolutePath}/Hey_Jarvis.ppn"
             val keywordFile = java.io.File(keywordPath)

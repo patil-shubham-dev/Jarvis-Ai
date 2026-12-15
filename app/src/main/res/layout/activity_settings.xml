@@ -1,25 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Settings: one page, hairline groups, no card inside a card.
+  Section labels are metadata; rows carry the weight.
+-->
 <androidx.coordinatorlayout.widget.CoordinatorLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_main">
+    android:background="@color/paper">
 
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/transparent"
+        android:background="@color/paper"
         app:elevation="0dp">
 
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="Jarvis Settings"
-            app:titleTextColor="@color/text_primary"
-            app:navigationIcon="@drawable/ic_arrow_back" />
+            app:navigationIcon="@drawable/ic_arrow_back"
+            app:title="@string/settings"
+            app:titleTextAppearance="@style/TextAppearance.JarvisAI.Headline"
+            app:titleTextColor="@color/ink" />
 
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -32,243 +36,335 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="24dp">
+            android:paddingHorizontal="@dimen/space_20"
+            android:paddingBottom="@dimen/space_32">
 
-            <!-- ═══════ AI PROVIDER CONFIG ═══════ -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="AI Provider"
-                android:textColor="@color/text_primary"
-                android:textSize="20sp"
-                android:fontFamily="sans-serif-medium"
-                android:layout_marginBottom="16dp" />
-
+            <!-- AI provider -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/bg_pill_input"
-                android:padding="16dp">
+                android:layout_marginTop="@dimen/space_8"
+                android:orientation="horizontal">
 
-                <!-- Provider Badge -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/providerBadge"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:visibility="gone"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="0dp"
-                    app:contentPadding="12dp"
-                    android:layout_marginBottom="12dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
-
-                        <TextView
-                            android:id="@+id/providerInitials"
-                            android:layout_width="28dp"
-                            android:layout_height="28dp"
-                            android:visibility="gone"
-                            android:gravity="center"
-                            android:textSize="11sp"
-                            android:fontFamily="sans-serif-medium"
-                            android:background="@drawable/bg_circle" />
-
-                        <ImageView
-                            android:id="@+id/providerIcon"
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:layout_marginEnd="8dp"
-                            android:visibility="gone" />
-
-                        <TextView
-                            android:id="@+id/providerName"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="8dp"
-                            android:textColor="@color/text_primary"
-                            android:textSize="14sp"
-                            android:fontFamily="sans-serif-medium" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="detected"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- API Key Input -->
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/layoutApiKey"
-                    android:layout_width="match_parent"
+                <TextView
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:hint="Enter your API key"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                    app:boxStrokeColor="@color/border_active"
-                    app:boxBackgroundColor="@color/bg_surface_elevated"
-                    app:hintTextColor="@color/text_hint"
-                    app:endIconMode="password_toggle">
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/editApiKey"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="textPassword"
-                        android:textColor="@color/text_primary"
-                        android:importantForAutofill="no" />
-                </com.google.android.material.textfield.TextInputLayout>
+                    android:layout_weight="1"
+                    android:text="@string/settings_section_provider"
+                    android:textAppearance="@style/TextAppearance.JarvisAI.Meta" />
 
-                <!-- Model Selector -->
-                <com.google.android.material.textfield.TextInputLayout
-                    android:layout_width="match_parent"
+                <TextView
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:hint="Select model"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
-                    <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                        android:id="@+id/spinnerModel"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="text" />
-                </com.google.android.material.textfield.TextInputLayout>
+                    android:text="@string/settings_byok"
+                    android:textAppearance="@style/TextAppearance.JarvisAI.Meta" />
+            </LinearLayout>
 
-                <!-- Buttons Row -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/hairline"
+                android:layout_marginTop="@dimen/space_8"
+                android:background="@color/line" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/providerBadge"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_4"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/surface"
+                app:cardCornerRadius="@dimen/radius_control"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/line"
+                app:strokeWidth="@dimen/hairline">
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:gravity="center_vertical"
+                    android:minHeight="52dp"
                     android:orientation="horizontal"
-                    android:weightSum="2">
+                    android:paddingHorizontal="@dimen/space_12">
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnTestConnection"
-                        android:layout_width="0dp"
-                        android:layout_height="48dp"
-                        android:layout_weight="1"
-                        android:layout_marginEnd="4dp"
-                        android:text="Test"
-                        app:icon="@drawable/ic_check"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
+                    <TextView
+                        android:id="@+id/providerInitials"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:background="@drawable/bg_circle"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:textColor="@color/ink"
+                        android:textSize="11sp"
+                        android:visibility="gone" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnFetchModels"
+                    <ImageView
+                        android:id="@+id/providerIcon"
+                        android:layout_width="@dimen/icon_lg"
+                        android:layout_height="@dimen/icon_lg"
+                        android:layout_marginEnd="@dimen/space_8"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/providerName"
                         android:layout_width="0dp"
-                        android:layout_height="48dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/space_8"
                         android:layout_weight="1"
-                        android:layout_marginStart="4dp"
-                        android:text="Fetch Models"
-                        app:icon="@drawable/ic_refresh"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="@color/ink"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/settings_detected"
+                        android:textAppearance="@style/TextAppearance.JarvisAI.Caption" />
                 </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
-                <!-- Connection Status -->
-                <TextView
-                    android:id="@+id/testStatus"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:textSize="12sp"
-                    android:fontFamily="sans-serif-medium"
-                    android:visibility="gone" />
-
-                <!-- Save Button -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnSaveConfig"
-                    android:layout_width="match_parent"
-                    android:layout_height="56dp"
-                    android:layout_marginTop="16dp"
-                    android:text="Apply Configuration"
-                    app:cornerRadius="28dp"
-                    app:backgroundTint="@color/jarvis_primary"
-                    android:textColor="@color/bg_main" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="Your API key is stored encrypted on-device and never sent to our servers"
-                    android:textColor="@color/text_hint"
-                    android:textSize="11sp"
-                    android:gravity="center_horizontal"
-                    android:layout_gravity="center_horizontal" />
-            </LinearLayout>
-
-            <!-- ═══════ SYSTEM FEATURES ═══════ -->
-            <TextView
-                android:layout_width="wrap_content"
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/layoutApiKey"
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="System Features"
-                android:textColor="@color/text_primary"
-                android:textSize="20sp"
-                android:fontFamily="sans-serif-medium"
-                android:layout_marginTop="32dp"
-                android:layout_marginBottom="16dp" />
+                android:layout_marginTop="@dimen/space_12"
+                android:hint="@string/onboarding_section_api_key"
+                app:boxBackgroundColor="@color/surface"
+                app:boxStrokeColor="@color/line_strong"
+                app:endIconMode="password_toggle"
+                app:hintTextColor="@color/muted">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/editApiKey"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:importantForAutofill="no"
+                    android:inputType="textPassword"
+                    android:textColor="@color/ink" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_10"
+                android:hint="@string/settings_label_model"
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+
+                <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                    android:id="@+id/spinnerModel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="text" />
+            </com.google.android.material.textfield.TextInputLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/bg_pill_input"
-                android:paddingVertical="8dp">
+                android:layout_marginTop="@dimen/space_12"
+                android:orientation="horizontal">
 
-                <include android:id="@+id/rowOverlay" layout="@layout/item_settings_toggle" />
-                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/divider" android:layout_marginHorizontal="20dp" />
-                <include android:id="@+id/rowAccessibility" layout="@layout/item_settings_toggle" />
-                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/divider" android:layout_marginHorizontal="20dp" />
-                <include android:id="@+id/rowTts" layout="@layout/item_settings_toggle" />
-                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/divider" android:layout_marginHorizontal="20dp" />
-                <include android:id="@+id/rowBiometric" layout="@layout/item_settings_toggle" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTestConnection"
+                    style="@style/Widget.JarvisAI.Button.Outlined"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/touch_min"
+                    android:layout_marginEnd="@dimen/space_4"
+                    android:layout_weight="1"
+                    android:text="@string/settings_test_connection"
+                    app:icon="@drawable/ic_check" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFetchModels"
+                    style="@style/Widget.JarvisAI.Button.Outlined"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/touch_min"
+                    android:layout_marginStart="@dimen/space_4"
+                    android:layout_weight="1"
+                    android:text="@string/settings_fetch_models"
+                    app:icon="@drawable/ic_refresh" />
             </LinearLayout>
 
-            <!-- ═══════ DEVELOPER ═══════ -->
             <TextView
+                android:id="@+id/testStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Developer"
-                android:textColor="@color/text_primary"
-                android:textSize="20sp"
-                android:fontFamily="sans-serif-medium"
-                android:layout_marginTop="32dp"
-                android:layout_marginBottom="16dp" />
+                android:layout_marginTop="@dimen/space_8"
+                android:textAppearance="@style/TextAppearance.JarvisAI.Caption"
+                android:visibility="gone" />
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSaveConfig"
+                style="@style/Widget.JarvisAI.Button"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/touch_comfort"
+                android:layout_marginTop="@dimen/space_16"
+                android:text="@string/settings_apply" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_10"
+                android:text="@string/settings_key_note"
+                android:textAppearance="@style/TextAppearance.JarvisAI.Caption" />
+
+            <!-- On this device -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/bg_pill_input"
-                android:padding="20dp">
+                android:layout_marginTop="@dimen/space_24"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/settings_section_device"
+                    android:textAppearance="@style/TextAppearance.JarvisAI.Meta" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Debug Inspector &amp; Execution Logs"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="14sp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnViewLogs"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Open Debug Inspector"
-                    android:layout_marginTop="8dp" />
+                    android:text="@string/settings_device_meta"
+                    android:textAppearance="@style/TextAppearance.JarvisAI.Meta" />
             </LinearLayout>
 
-            <!-- Version Footer -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/hairline"
+                android:layout_marginTop="@dimen/space_8"
+                android:background="@color/line" />
+
+            <include android:id="@+id/rowOverlay" layout="@layout/item_settings_toggle" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/hairline"
+                android:layout_marginStart="@dimen/space_16"
+                android:background="@color/line" />
+
+            <include android:id="@+id/rowAccessibility" layout="@layout/item_settings_toggle" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/hairline"
+                android:layout_marginStart="@dimen/space_16"
+                android:background="@color/line" />
+
+            <include android:id="@+id/rowTts" layout="@layout/item_settings_toggle" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/hairline"
+                android:layout_marginStart="@dimen/space_16"
+                android:background="@color/line" />
+
+            <include android:id="@+id/rowBiometric" layout="@layout/item_settings_toggle" />
+
+            <!-- Task history -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_24"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/settings_section_history"
+                    android:textAppearance="@style/TextAppearance.JarvisAI.Meta" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/settings_history_meta"
+                    android:textAppearance="@style/TextAppearance.JarvisAI.Meta" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/hairline"
+                android:layout_marginTop="@dimen/space_8"
+                android:background="@color/line" />
+
+            <include android:id="@+id/rowTaskHistory" layout="@layout/item_settings_toggle" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/hairline"
+                android:layout_marginStart="@dimen/space_16"
+                android:background="@color/line" />
+
+            <include android:id="@+id/rowHistoryScreenshots" layout="@layout/item_settings_toggle" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_12"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnViewHistory"
+                    style="@style/Widget.JarvisAI.Button.Outlined"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/touch_min"
+                    android:layout_weight="1"
+                    android:text="@string/settings_view_history" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnClearHistory"
+                    style="@style/Widget.JarvisAI.Button.Danger"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/touch_min"
+                    android:layout_marginStart="@dimen/space_8"
+                    android:layout_weight="1"
+                    android:text="@string/settings_clear_history" />
+            </LinearLayout>
+
+            <!-- Developer -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_24"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/settings_section_developer"
+                    android:textAppearance="@style/TextAppearance.JarvisAI.Meta" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/hairline"
+                android:layout_marginTop="@dimen/space_8"
+                android:background="@color/line" />
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="32dp"
-                android:text="Jarvis AI OS v4.0.0  ·  BYOK (Bring Your Own Key)"
-                android:textColor="@color/text_hint"
-                android:textSize="11sp"
-                android:gravity="center_horizontal" />
+                android:layout_marginTop="@dimen/space_12"
+                android:text="@string/settings_developer_desc"
+                android:textAppearance="@style/TextAppearance.JarvisAI.Secondary" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnViewLogs"
+                style="@style/Widget.JarvisAI.Button.Outlined"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/touch_min"
+                android:layout_marginTop="@dimen/space_8"
+                android:text="@string/settings_open_debug" />
+
+            <TextView
+                android:id="@+id/textSettingsVersion"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_32"
+                android:fontFamily="monospace"
+                android:gravity="center_horizontal"
+                android:textColor="@color/muted"
+                android:textSize="12sp" />
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

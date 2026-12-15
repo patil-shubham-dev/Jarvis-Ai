@@ -4,10 +4,13 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.View
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
+import com.jarvisai.app.BuildConfig
 import com.jarvisai.app.R
 import com.jarvisai.app.ui.activities.MainActivity
 import com.jarvisai.app.ui.activities.SettingsActivity
@@ -20,9 +23,12 @@ class SplashActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_splash)
+        findViewById<TextView>(R.id.textVersion).text =
+            getString(R.string.splash_version, BuildConfig.VERSION_NAME)
 
         // Brief splash delay for app branding
         Handler(Looper.getMainLooper()).postDelayed({
+            if (isFinishing || isDestroyed) return@postDelayed
             if (!hasApiKeyConfigured()) {
                 // First launch or no API key → guide user to settings
                 goToSettings()
@@ -33,11 +39,10 @@ class SplashActivity : AppCompatActivity() {
     }
 
     private fun hasApiKeyConfigured(): Boolean {
-        val key = SecurePrefs.getApiKey(this)
-        return key.isNotBlank() && key.startsWith("sk-") || key.startsWith("AIza") ||
-               key.startsWith("gsk_") || key.startsWith("mi-") ||
-               key.startsWith("tog_") || key.startsWith("nvapi-") ||
-               key.startsWith("pplx-") || key.length >= 20
+        val key = SecurePrefs.getApiKey(this).trim()
+        if (key.isBlank()) return false
+        val knownPrefix = listOf("sk-", "AIza", "gsk_", "mi-", "tog_", "nvapi-", "pplx-")
+        return key.length >= 20 || knownPrefix.any(key::startsWith)
     }
 
     private fun goToSettings() {
@@ -86,12 +91,9 @@ class SplashActivity : AppCompatActivity() {
                 }
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     super.onAuthenticationError(errorCode, errString)
-                    if (errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON ||
-                        errorCode == BiometricPrompt.ERROR_USER_CANCELED) {
-                        goToMain()
-                    } else {
-                        finish()
-                    }
+                    // A cancelled or failed prompt must not open the app: the
+                    // lock exists to keep it shut. The user can launch again.
+                    finish()
                 }
                 override fun onAuthenticationFailed() {
                     super.onAuthenticationFailed()
@@ -99,6 +101,7 @@ class SplashActivity : AppCompatActivity() {
             })
 
         biometricPrompt.authenticate(promptInfo)
+        findViewById<View>(R.id.textAuthenticating)?.visibility = View.VISIBLE
     }
 
     private fun goToMain() {

@@ -29,7 +29,8 @@ class ScreenStateEngine @Inject constructor() {
         val resourceId: String?,
         val className: String?,
         val bounds: Rect,
-        val isClickable: Boolean
+        val isClickable: Boolean,
+        val isPassword: Boolean = false
     ) {
         val key: String get() = resourceId ?: contentDescription ?: text
         
@@ -37,7 +38,11 @@ class ScreenStateEngine @Inject constructor() {
             val parts = mutableListOf<String>()
             if (resourceId != null) parts.add("id=$resourceId")
             if (contentDescription != null) parts.add("desc=$contentDescription")
-            if (text.isNotBlank()) parts.add("text=\"$text\"")
+            if (isPassword) {
+                parts.add("password field (value hidden)")
+            } else if (text.isNotBlank()) {
+                parts.add("text=\"$text\"")
+            }
             val type = className?.substringAfterLast('.') ?: "View"
             return "[$type] ${parts.joinToString(", ")} @ ${bounds.centerX()},${bounds.centerY()}${if (isClickable) " [Clickable]" else ""}"
         }
@@ -54,6 +59,14 @@ class ScreenStateEngine @Inject constructor() {
     val state: StateFlow<ScreenState> = _state
 
     private var previousTreeSnapshot: Map<String, NodeSummary> = emptyMap()
+
+    /**
+     * Forces the next diff to include the whole screen. Used after a pause or
+     * takeover so the model re-reads the current state instead of a delta.
+     */
+    fun resetTreeSnapshot() {
+        previousTreeSnapshot = emptyMap()
+    }
 
     fun updateState(
         packageName: String? = null,

@@ -9,11 +9,13 @@ import android.text.TextWatcher
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import com.jarvisai.app.BuildConfig
 import com.jarvisai.app.R
 import com.jarvisai.app.api.ModelDetector
+import com.jarvisai.app.data.repository.TaskHistoryRepository
 import com.jarvisai.app.databinding.ActivitySettingsBinding
 import com.jarvisai.app.databinding.ItemSettingsToggleBinding
 import com.jarvisai.app.utils.SecurePrefs
@@ -35,11 +37,15 @@ class SettingsActivity : AppCompatActivity() {
 
     @Inject lateinit var okHttpClient: OkHttpClient
 
+    @Inject lateinit var taskHistory: TaskHistoryRepository
+
     private lateinit var binding: ActivitySettingsBinding
     private lateinit var rowOverlay: ItemSettingsToggleBinding
     private lateinit var rowAccessibility: ItemSettingsToggleBinding
     private lateinit var rowTts: ItemSettingsToggleBinding
     private lateinit var rowBiometric: ItemSettingsToggleBinding
+    private lateinit var rowTaskHistory: ItemSettingsToggleBinding
+    private lateinit var rowHistoryScreenshots: ItemSettingsToggleBinding
 
     private var isInternalUpdate = false
     private var detectedProvider: ModelDetector.ProviderInfo? = null
@@ -53,17 +59,22 @@ class SettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.textSettingsVersion.text =
+            getString(R.string.settings_version, BuildConfig.VERSION_NAME)
 
         rowOverlay = binding.rowOverlay
         rowAccessibility = binding.rowAccessibility
         rowTts = binding.rowTts
         rowBiometric = binding.rowBiometric
+        rowTaskHistory = binding.rowTaskHistory
+        rowHistoryScreenshots = binding.rowHistoryScreenshots
 
         setupToolbar()
         setupRowLabels()
         setupApiKeyAutoDetect()
         setupConfigActions()
         setupToggles()
+        setupHistoryActions()
         loadSavedValues()
     }
 
@@ -76,8 +87,8 @@ class SettingsActivity : AppCompatActivity() {
     private fun setupRowLabels() {
         rowOverlay.apply {
             imgIcon.setImageResource(R.drawable.ic_overlay)
-            textLabel.text = "Overlay Bubble"
-            textSublabel.text = "Show floating Jarvis button"
+            textLabel.text = "Overlay"
+            textSublabel.text = "Orb, Stop, and approval cards"
             textSublabel.visibility = View.VISIBLE
         }
         rowAccessibility.apply {
@@ -85,21 +96,33 @@ class SettingsActivity : AppCompatActivity() {
             textLabel.text = "Accessibility"
             textSublabel.text = "Required for device control"
             textSublabel.visibility = View.VISIBLE
-            textBadge.text = if (isAccessibilityEnabled()) "Active" else "Off"
+            textBadge.text = if (isAccessibilityEnabled()) "ACTIVE" else "OFF"
             textBadge.setTextColor(getColor(
-                if (isAccessibilityEnabled()) R.color.status_success else R.color.text_hint
+                if (isAccessibilityEnabled()) R.color.good else R.color.muted
             ))
         }
         rowTts.apply {
-            imgIcon.setImageResource(R.drawable.ic_notification)
-            textLabel.text = "Voice Responses"
-            textSublabel.text = "Speak aloud using TTS"
+            imgIcon.setImageResource(R.drawable.ic_speaker)
+            textLabel.text = "Voice responses"
+            textSublabel.text = "Speak answers aloud"
             textSublabel.visibility = View.VISIBLE
         }
         rowBiometric.apply {
             imgIcon.setImageResource(R.drawable.ic_fingerprint)
-            textLabel.text = "Biometric Lock"
-            textSublabel.text = "Secure Jarvis access"
+            textLabel.text = "Biometric lock"
+            textSublabel.text = "Ask before opening Jarvis"
+            textSublabel.visibility = View.VISIBLE
+        }
+        rowTaskHistory.apply {
+            imgIcon.setImageResource(R.drawable.ic_history)
+            textLabel.text = "Save task history"
+            textSublabel.text = "Local only, deleted after 7 days"
+            textSublabel.visibility = View.VISIBLE
+        }
+        rowHistoryScreenshots.apply {
+            imgIcon.setImageResource(R.drawable.ic_chat_bubble)
+            textLabel.text = "Screenshots in history"
+            textSublabel.text = "Skipped on sensitive screens"
             textSublabel.visibility = View.VISIBLE
         }
     }
@@ -126,24 +149,12 @@ class SettingsActivity : AppCompatActivity() {
         val provider = detectedProvider ?: return
         binding.providerBadge.visibility = View.VISIBLE
 
-        val initials = provider.displayName.take(2).uppercase()
-        val bgColorRes = when (provider.provider) {
-            ModelDetector.Provider.OPENAI -> R.color.provider_openai
-            ModelDetector.Provider.ANTHROPIC -> R.color.provider_anthropic
-            ModelDetector.Provider.GOOGLE -> R.color.provider_google
-            ModelDetector.Provider.GROQ -> R.color.provider_groq
-            ModelDetector.Provider.OLLAMA -> R.color.provider_ollama
-            ModelDetector.Provider.OPENROUTER -> R.color.provider_openrouter
-            ModelDetector.Provider.DEEPSEEK -> R.color.provider_deepseek
-            else -> R.color.provider_unknown
-        }
-
-        val bgColor = ContextCompat.getColor(this, bgColorRes)
-        binding.providerBadge.setCardBackgroundColor(bgColor)
         binding.providerIcon.visibility = View.GONE
         binding.providerInitials.visibility = View.VISIBLE
-        binding.providerInitials.text = initials
-        binding.providerInitials.setTextColor(ContextCompat.getColor(this, android.R.color.white))
+        binding.providerInitials.text = provider.displayName.take(2).uppercase()
+        // Provider identity is carried by the name, not by white text on a
+        // brand fill: white fails 4.5:1 on most of those colors.
+        binding.providerInitials.setTextColor(getColor(R.color.ink))
         binding.providerName.text = provider.displayName
     }
 
@@ -352,6 +363,9 @@ class SettingsActivity : AppCompatActivity() {
         rowBiometric.switchToggle.isChecked = SecurePrefs.isBiometricEnabled(this)
         rowOverlay.switchToggle.isChecked = SecurePrefs.isOverlayEnabled(this) && Settings.canDrawOverlays(this)
         rowAccessibility.switchToggle.isChecked = isAccessibilityEnabled()
+        rowTaskHistory.switchToggle.isChecked = SecurePrefs.isTaskHistoryEnabled(this)
+        rowHistoryScreenshots.switchToggle.isChecked = SecurePrefs.isTaskHistoryScreenshotsEnabled(this)
+        rowHistoryScreenshots.switchToggle.isEnabled = rowTaskHistory.switchToggle.isChecked
         isInternalUpdate = false
     }
 
@@ -377,6 +391,33 @@ class SettingsActivity : AppCompatActivity() {
         }
         rowBiometric.switchToggle.setOnCheckedChangeListener { _, checked ->
             if (!isInternalUpdate) SecurePrefs.saveBiometricEnabled(this, checked)
+        }
+        rowTaskHistory.switchToggle.setOnCheckedChangeListener { _, checked ->
+            if (isInternalUpdate) return@setOnCheckedChangeListener
+            SecurePrefs.saveTaskHistoryEnabled(this, checked)
+            rowHistoryScreenshots.switchToggle.isEnabled = checked
+        }
+        rowHistoryScreenshots.switchToggle.setOnCheckedChangeListener { _, checked ->
+            if (!isInternalUpdate) SecurePrefs.saveTaskHistoryScreenshotsEnabled(this, checked)
+        }
+    }
+
+    private fun setupHistoryActions() {
+        binding.btnViewHistory.setOnClickListener {
+            startActivity(Intent(this, TaskHistoryActivity::class.java))
+        }
+        binding.btnClearHistory.setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle("Clear all task history?")
+                .setMessage("Every saved task and screenshot will be deleted. This cannot be undone.")
+                .setPositiveButton("Clear all") { _, _ ->
+                    lifecycleScope.launch {
+                        taskHistory.clearAll()
+                        showToast("Task history cleared")
+                    }
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
         }
     }
 
