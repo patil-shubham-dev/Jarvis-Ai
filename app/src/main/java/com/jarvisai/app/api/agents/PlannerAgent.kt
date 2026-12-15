@@ -167,12 +167,17 @@ class PlannerAgent @Inject constructor(
 
                     ensureInterventionPresenter()
                     taskControl.beginPrivacyPause()
+                    executionTracker.markHeld(
+                        ExecutionTracker.HoldKind.PRIVACY,
+                        sensitivity.reason ?: "This screen contains private information."
+                    )
                     val resume = try {
                         approvalGate.requestPrivacyResume(
                             sensitivity.reason ?: "This screen contains private information."
                         )
                     } finally {
                         taskControl.endPrivacyPause()
+                        executionTracker.clearHold()
                     }
                     if (!resume) {
                         historyStatus = TaskHistoryEntity.STATUS_STOPPED
@@ -230,7 +235,7 @@ class PlannerAgent @Inject constructor(
                     )
                     historyFinished = true
 
-                    returnToJarvis(finalDesc)
+                    returnToJarvis()
                     return finalDesc
                 }
 
@@ -272,6 +277,10 @@ class PlannerAgent @Inject constructor(
 
                         try {
                             taskControl.beginApprovalWait()
+                            executionTracker.markHeld(
+                                ExecutionTracker.HoldKind.APPROVAL,
+                                approval.title
+                            )
                             when (val answer = requestApprovalWithFallback(approval)) {
                                 ApprovalGate.Decision.Approved -> Unit
 
@@ -295,6 +304,7 @@ class PlannerAgent @Inject constructor(
                                 ApprovalGate.Decision.Unavailable -> {
                                     if (taskControl.isStopRequested()) {
                                         historyStatus = TaskHistoryEntity.STATUS_STOPPED
+                                        executionTracker.failGoal("Stopped by the user")
                                         return "Stopped at your request. Nothing was sent or changed."
                                     }
                                     executionTracker.failGoal("Approval card unavailable")
@@ -304,6 +314,7 @@ class PlannerAgent @Inject constructor(
                             }
                         } finally {
                             taskControl.endApprovalWait()
+                            executionTracker.clearHold()
                             notificationPresenter?.let { approvalGate.unregisterPresenter(it) }
                         }
 
@@ -407,8 +418,6 @@ class PlannerAgent @Inject constructor(
                 )
             }
         }
-
-        return "Task finished."
     }
 
     private fun actionSignature(tool: String, params: Map<String, Any>): String =
@@ -500,7 +509,7 @@ class PlannerAgent @Inject constructor(
         }
     }
 
-    private suspend fun returnToJarvis(summary: String) {
+    private suspend fun returnToJarvis() {
         delay(1500)
         actionEngine.execute("press home")
         delay(500)

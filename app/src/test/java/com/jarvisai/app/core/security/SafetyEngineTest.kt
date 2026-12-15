@@ -1,6 +1,7 @@
 package com.jarvisai.app.core.security
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -39,6 +40,9 @@ class SafetyEngineTest {
         assertTrue(approval.details.contains("I'm running late"))
         assertEquals("message", approval.editableParamKey)
         assertEquals("I'm running late", approval.editableText)
+        assertEquals("WhatsApp", approval.appLabel)
+        assertEquals("Alex", approval.target)
+        assertEquals("com.whatsapp", approval.packageName)
     }
 
     @Test
@@ -57,6 +61,9 @@ class SafetyEngineTest {
         assertTrue(approval.title.contains("team@example.com"))
         assertTrue(approval.details.contains("Subject: Update"))
         assertEquals("content", approval.editableParamKey)
+        assertEquals("Email", approval.appLabel)
+        assertEquals("team@example.com", approval.target)
+        assertNull(approval.packageName)
     }
 
     @Test

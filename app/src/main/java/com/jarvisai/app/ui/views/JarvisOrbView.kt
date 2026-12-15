@@ -2,14 +2,23 @@ package com.jarvisai.app.ui.views
 
 import android.animation.ValueAnimator
 import android.content.Context
-import android.graphics.*
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.util.AttributeSet
 import android.view.View
-import android.view.animation.AccelerateDecelerateInterpolator
+import com.jarvisai.app.R
 import com.jarvisai.app.service.JarvisOverlayService.OrbState
-import kotlin.math.sin
 import kotlin.math.PI
+import kotlin.math.sin
 
+/**
+ * The floating orb: a small paper disc with a quiet ring.
+ *
+ * Deliberately static at rest. Motion is reserved for states where Jarvis is
+ * actually listening or working, and is skipped when the system has
+ * animations disabled. The accent is the ring, never a large fill.
+ */
 class JarvisOrbView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
@@ -17,55 +26,30 @@ class JarvisOrbView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    private val paperColor = context.getColor(R.color.paper)
+    private val lineColor = context.getColor(R.color.line)
+    private val idleRingColor = context.getColor(R.color.sub)
+    private val activeColor = context.getColor(R.color.accent)
+    private val pausedColor = context.getColor(R.color.warn)
+    private val successColor = context.getColor(R.color.good)
+    private val errorColor = context.getColor(R.color.bad)
+
     private var currentState = OrbState.IDLE
-    private var pulseValue = 0f
-    private var rotationValue = 0f
-
-    private val idleColor = context.getColor(com.jarvisai.app.R.color.jarvis_accent)
-    private val thinkingColor = context.getColor(com.jarvisai.app.R.color.jarvis_primary)
-    private val analyzingColor = context.getColor(com.jarvisai.app.R.color.jarvis_accent)
-    private val executingColor = context.getColor(com.jarvisai.app.R.color.jarvis_primary)
-    private val pausedColor = context.getColor(com.jarvisai.app.R.color.status_warning)
-    private val successColor = context.getColor(com.jarvisai.app.R.color.status_success)
-    private val errorColor = context.getColor(com.jarvisai.app.R.color.status_error)
-
-    private var targetColor = idleColor
-    private var currentColor = idleColor
+    private var targetColor = idleRingColor
+    private var currentColor = idleRingColor
     private var colorAnimator: ValueAnimator? = null
-
-    private val animator = ValueAnimator.ofFloat(0f, 1f).apply {
-        duration = 2000
-        repeatCount = ValueAnimator.INFINITE
-        repeatMode = ValueAnimator.RESTART
-        interpolator = AccelerateDecelerateInterpolator()
-        addUpdateListener {
-            pulseValue = it.animatedValue as Float
-            rotationValue += 2f
-            invalidate()
-        }
-    }
-
-    init {
-        animator.start()
-    }
-
-    override fun onDetachedFromWindow() {
-        super.onDetachedFromWindow()
-        animator.cancel()
-        colorAnimator?.cancel()
-    }
+    private var pulseValue = 0f
+    private var animator: ValueAnimator? = null
 
     fun setState(state: OrbState) {
         if (currentState == state) return
         currentState = state
 
         targetColor = when (state) {
-            OrbState.HIDDEN -> idleColor
-            OrbState.IDLE -> idleColor
-            OrbState.LISTENING -> idleColor
-            OrbState.THINKING -> thinkingColor
-            OrbState.ANALYZING -> analyzingColor
-            OrbState.EXECUTING -> executingColor
+            OrbState.IDLE, OrbState.HIDDEN -> idleRingColor
+            OrbState.LISTENING, OrbState.THINKING,
+            OrbState.ANALYZING, OrbState.EXECUTING -> activeColor
             OrbState.PAUSED -> pausedColor
             OrbState.SUCCESS -> successColor
             OrbState.ERROR -> errorColor
@@ -73,59 +57,97 @@ class JarvisOrbView @JvmOverloads constructor(
 
         colorAnimator?.cancel()
         colorAnimator = ValueAnimator.ofArgb(currentColor, targetColor).apply {
-            duration = 500
+            duration = 300
             addUpdateListener {
                 currentColor = it.animatedValue as Int
+                invalidate()
             }
             start()
         }
+
+        syncMotion()
+    }
+
+    private fun isWorking(state: OrbState): Boolean = when (state) {
+        OrbState.LISTENING, OrbState.THINKING,
+        OrbState.ANALYZING, OrbState.EXECUTING -> true
+        else -> false
+    }
+
+    private fun syncMotion() {
+        if (isWorking(currentState) && ValueAnimator.areAnimatorsEnabled()) {
+            if (animator?.isRunning == true) return
+            animator = ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 1600
+                repeatCount = ValueAnimator.INFINITE
+                repeatMode = ValueAnimator.REVERSE
+                addUpdateListener {
+                    pulseValue = it.animatedValue as Float
+                    invalidate()
+                }
+                start()
+            }
+        } else {
+            animator?.cancel()
+            animator = null
+            pulseValue = 0f
+            invalidate()
+        }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        syncMotion()
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        animator?.cancel()
+        animator = null
+        colorAnimator?.cancel()
     }
 
     override fun onDraw(canvas: Canvas) {
         val centerX = width / 2f
         val centerY = height / 2f
-        val baseRadius = width * 0.35f
-
-        val glowRadius = baseRadius * (1.2f + 0.2f * sin(pulseValue * PI.toFloat()).toFloat())
-        val glowGradient = RadialGradient(
-            centerX, centerY, glowRadius,
-            intArrayOf(adjustAlpha(currentColor, 0.3f), Color.TRANSPARENT),
-            null, Shader.TileMode.CLAMP
-        )
-        paint.shader = glowGradient
-        canvas.drawCircle(centerX, centerY, glowRadius, paint)
+        val stroke = resources.displayMetrics.density
+        val discRadius = width / 2f - stroke
 
         paint.shader = null
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 4f
-        paint.color = adjustAlpha(currentColor, 0.8f)
-        val ringRect = RectF(
-            centerX - baseRadius * 0.9f, centerY - baseRadius * 0.9f,
-            centerX + baseRadius * 0.9f, centerY + baseRadius * 0.9f
-        )
-        canvas.drawArc(ringRect, rotationValue, 90f, false, paint)
-        canvas.drawArc(ringRect, rotationValue + 180f, 90f, false, paint)
-
         paint.style = Paint.Style.FILL
-        val coreGradient = LinearGradient(
-            0f, 0f, width.toFloat(), height.toFloat(),
-            intArrayOf(Color.parseColor("#FDFCFA"), Color.parseColor("#F5F2EC")),
-            null, Shader.TileMode.CLAMP
-        )
-        paint.shader = coreGradient
-        canvas.drawCircle(centerX, centerY, baseRadius * 0.8f, paint)
+        paint.color = paperColor
+        canvas.drawCircle(centerX, centerY, discRadius, paint)
 
-        val pulseRadius = baseRadius * 0.4f * (0.8f + 0.4f * pulseValue)
-        paint.shader = null
-        paint.color = adjustAlpha(currentColor, 0.6f)
-        canvas.drawCircle(centerX, centerY, pulseRadius, paint)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = stroke
+        paint.color = lineColor
+        canvas.drawCircle(centerX, centerY, discRadius - stroke / 2f, paint)
+
+        // A faint halo only while working; at rest the orb is completely still.
+        if (isWorking(currentState)) {
+            paint.style = Paint.Style.FILL
+            paint.color = adjustAlpha(currentColor, 0.10f)
+            canvas.drawCircle(centerX, centerY, discRadius * (0.9f + 0.1f * pulseValue), paint)
+        }
+
+        val ringRadius = width * (15f / 58f)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = stroke * 1.5f
+        paint.color = currentColor
+        canvas.drawCircle(centerX, centerY, ringRadius, paint)
+
+        val dotRadius = width * (5.5f / 58f) * (0.92f + 0.08f * sin(pulseValue * PI).toFloat())
+        paint.style = Paint.Style.FILL
+        paint.color = adjustAlpha(currentColor, 0.85f)
+        canvas.drawCircle(centerX, centerY, dotRadius, paint)
     }
 
     private fun adjustAlpha(color: Int, factor: Float): Int {
-        val alpha = (Color.alpha(color) * factor).toInt()
-        val red = Color.red(color)
-        val green = Color.green(color)
-        val blue = Color.blue(color)
-        return Color.argb(alpha, red, green, blue)
+        return Color.argb(
+            (Color.alpha(color) * factor).toInt(),
+            Color.red(color),
+            Color.green(color),
+            Color.blue(color)
+        )
     }
 }

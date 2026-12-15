@@ -68,7 +68,10 @@ class SafetyEngine @Inject constructor() {
                 title = "Send a WhatsApp message to $contact",
                 details = "To: $contact\nMessage:\n$message",
                 editableParamKey = "message",
-                editableText = message
+                editableText = message,
+                appLabel = "WhatsApp",
+                target = contact,
+                packageName = "com.whatsapp"
             )
         )
     }
@@ -89,7 +92,9 @@ class SafetyEngine @Inject constructor() {
                         title = "Send an email to $recipient",
                         details = "To: $recipient\nSubject: $subject\nMessage:\n$content",
                         editableParamKey = "content",
-                        editableText = content
+                        editableText = content,
+                        appLabel = "Email",
+                        target = recipient
                     )
                 )
             }
@@ -100,7 +105,9 @@ class SafetyEngine @Inject constructor() {
                     title = "Send a message to $recipient",
                     details = "To: $recipient\nMessage:\n$content",
                     editableParamKey = "content",
-                    editableText = content
+                    editableText = content,
+                    appLabel = if (type == "whatsapp") "WhatsApp" else "Messages",
+                    target = recipient
                 )
             )
 
@@ -242,7 +249,13 @@ data class ActionApproval(
     val title: String,
     val details: String,
     val editableParamKey: String? = null,
-    val editableText: String? = null
+    val editableText: String? = null,
+    /** Human name of the target app, when the planner named one. */
+    val appLabel: String? = null,
+    /** Recipient or object the action applies to, shown as the target chip. */
+    val target: String? = null,
+    /** Only set when the package is known, so the card cannot misidentify an app. */
+    val packageName: String? = null
 ) {
     val canEdit: Boolean get() = editableParamKey != null
 }
