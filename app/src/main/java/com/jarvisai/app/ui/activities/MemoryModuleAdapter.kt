@@ -12,7 +12,6 @@ class MemoryModuleAdapter(
 
     data class MemoryModule(
         val name: String,
-        val emoji: String,
         val description: String
     )
 
@@ -34,7 +33,7 @@ class MemoryModuleAdapter(
         private val onModuleClick: (MemoryModule) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(module: MemoryModule) {
-            binding.textModuleName.text = "${module.emoji} ${module.name}"
+            binding.textModuleName.text = module.name
             binding.textModuleDesc.text = module.description
             binding.root.setOnClickListener {
                 onModuleClick(module)
