@@ -218,7 +218,7 @@ npm run typecheck
 
 Android JVM tests cover the safety engine, approval gate, sensitive-screen detector, task limits, and task-strip state mapping.
 
-CI is configured to build the Android debug APK, lint and type-check the web client, and run Ruff plus backend unit tests. Android unit tests are not currently part of CI. The web job currently pins Node 18, below Next.js 16's Node 20.9+ requirement; use Node 20.9+ locally.
+CI is configured to build the Android debug APK, lint and type-check the web client, and run Ruff plus backend unit tests. Android unit tests are not currently part of CI. The web job uses Node 22, which satisfies Next.js 16's Node 20.9+ requirement.
 
 ## Security and privacy
 
