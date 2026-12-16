@@ -1,10 +1,12 @@
 import json
 import logging
-from typing import List, Dict, Any, Optional
-from langchain.prompts import ChatPromptTemplate
-from langchain.output_parsers import PydanticOutputParser
-from app.models.intent import IntentClassification, IntentCategory
+from typing import Any
+
 from dotenv import load_dotenv
+from langchain.output_parsers import PydanticOutputParser
+from langchain.prompts import ChatPromptTemplate
+
+from app.models.intent import IntentCategory, IntentClassification
 
 load_dotenv()
 
@@ -68,8 +70,8 @@ class ConversationAgent:
                     self.model_name = model_name
                     logger.info(f"Using provider: {prov} with model: {model_name}")
                     return
-            except Exception as e:
-                logger.warning(f"Provider {prov} failed: {e}")
+            except Exception as exc:  # noqa: BLE001 - probe each provider without aborting startup
+                logger.warning("Provider %s failed: %s", prov, exc)
                 continue
 
         # Graceful fallback: no provider available, use template responses
@@ -80,7 +82,7 @@ class ConversationAgent:
         )
         self.llm = None
 
-    def _create_llm(self, provider: str, model: str) -> Optional[Any]:
+    def _create_llm(self, provider: str, model: str) -> Any | None:
         if provider == "ollama":
             from langchain_community.chat_models import ChatOllama
             return ChatOllama(model=model, temperature=0)
@@ -95,7 +97,7 @@ class ConversationAgent:
             return ChatGoogleGenerativeAI(model=model, temperature=0)
         return None
 
-    async def classify_intent(self, text: str, history: List[Dict[str, str]] = None) -> IntentClassification:
+    async def classify_intent(self, text: str, history: list[dict[str, str]] | None = None) -> IntentClassification:
         # Fallback when no LLM provider is available
         if not self.llm:
             return IntentClassification(
@@ -136,7 +138,7 @@ class ConversationAgent:
         chain = prompt | self.llm | self.parser
         return await chain.ainvoke(input_data)
 
-    async def generate_response(self, text: str, intent: IntentClassification, context: Dict[str, Any] = None) -> str:
+    async def generate_response(self, text: str, intent: IntentClassification, context: dict[str, Any] | None = None) -> str:
         # Fallback when no LLM provider is available
         if not self.llm:
             return self._fallback_response(text, intent, context)
@@ -232,7 +234,7 @@ class ConversationAgent:
         response = await chain.ainvoke({"text": text})
         return response.content
 
-    def _fallback_response(self, text: str, intent: IntentClassification, context: Dict[str, Any] = None) -> str:
+    def _fallback_response(self, text: str, intent: IntentClassification, context: dict[str, Any] | None = None) -> str:
         """Return a template response when no LLM provider is available."""
         greeting_keywords = ["hello", "hi", "hey", "greetings", "sup", "yo", "howdy"]
         greeting = any(g in text.lower() for g in greeting_keywords)
@@ -252,8 +254,8 @@ class ConversationAgent:
             )
 
         return (
-            f"I received your message. To generate a response, I need an AI provider configured.\n\n"
-            f"**Please go to Settings → API Key and add your key.**\n\n"
-            f"I support: **OpenAI**, **Anthropic (Claude)**, **Google Gemini**, "
-            f"**Groq**, **Mistral**, **OpenRouter**, and **DeepSeek**."
+            "I received your message. To generate a response, I need an AI provider configured.\n\n"
+            "**Please go to Settings → API Key and add your key.**\n\n"
+            "I support: **OpenAI**, **Anthropic (Claude)**, **Google Gemini**, "
+            "**Groq**, **Mistral**, **OpenRouter**, and **DeepSeek**."
         )

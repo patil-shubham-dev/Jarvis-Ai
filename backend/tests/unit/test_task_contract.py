@@ -1,8 +1,11 @@
 import pytest
 
 from app.agents.planner import PlannerAgent
-from app.knowledge.notion_mcp import NotionMCPConfig, ScopedNotionMCPSource
-from app.knowledge.notion_mcp import StreamableHTTPMCPCaller
+from app.knowledge.notion_mcp import (
+    NotionMCPConfig,
+    ScopedNotionMCPSource,
+    StreamableHTTPMCPCaller,
+)
 from app.models.task_contract import RiskClass
 
 

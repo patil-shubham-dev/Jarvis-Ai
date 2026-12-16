@@ -2,7 +2,7 @@
 
 from abc import ABC, abstractmethod
 from enum import Enum
-from typing import Any, Dict, List
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -22,7 +22,7 @@ class KnowledgeItem(BaseModel):
     category: str = "knowledge"
     confidence: float = 1.0
     sensitivity: str = "normal"
-    metadata: Dict[str, Any] = Field(default_factory=dict)
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class KnowledgeSource(ABC):
@@ -34,7 +34,7 @@ class KnowledgeSource(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    async def search(self, query: str, limit: int = 5) -> List[KnowledgeItem]:
+    async def search(self, query: str, limit: int = 5) -> list[KnowledgeItem]:
         raise NotImplementedError
 
     @abstractmethod

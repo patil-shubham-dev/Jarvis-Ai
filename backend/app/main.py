@@ -1,25 +1,24 @@
-import os
 import asyncio
 import json
-import uuid
 import logging
+import os
+import uuid
 from datetime import datetime
-from typing import Dict, Optional
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from app.config import config
 from app.agents.orchestrator import AgentOrchestrator
+from app.config import config
 from app.database.vector_db import VectorDB
 from app.deps import close_gateway, gateway, get_notion_source
+from app.device_bridge import bridge_manager
 from app.providers import ProviderError
+from app.routes.knowledge import router as knowledge_router
 from app.routes.providers import router as providers_router
 from app.routes.proxy import router as proxy_router
-from app.routes.knowledge import router as knowledge_router
-from app.device_bridge import bridge_manager
 
 logging.basicConfig(
     level=getattr(logging, config.log_level.upper(), logging.INFO),
@@ -35,8 +34,8 @@ MAX_WS_MESSAGE_SIZE = 65536
 class WSMessage(BaseModel):
     text: str = Field(default="", max_length=MAX_WS_MESSAGE_SIZE)
     action: str = Field(default="", max_length=64)
-    api_key: Optional[str] = Field(default=None, max_length=1024)
-    model: Optional[str] = Field(default=None, max_length=128)
+    api_key: str | None = Field(default=None, max_length=1024)
+    model: str | None = Field(default=None, max_length=128)
 
 # ─── Database & Orchestrator ──────────────────────────────────────
 
@@ -47,8 +46,8 @@ orchestrator = AgentOrchestrator(db, get_notion_source())
 
 class ConnectionManager:
     def __init__(self):
-        self.active_connections: Dict[str, WebSocket] = {}
-        self.sessions: Dict[str, Dict] = {}
+        self.active_connections: dict[str, WebSocket] = {}
+        self.sessions: dict[str, dict] = {}
 
     async def connect(self, websocket: WebSocket) -> str:
         await websocket.accept()
@@ -189,7 +188,7 @@ async def _handle_websocket(websocket: WebSocket, track_user_message: bool = Tru
 
             try:
                 data = WSMessage(**json.loads(raw))
-            except Exception:
+            except (ValueError, TypeError):
                 await manager.send(session_id, {"type": "error", "content": "Invalid message format"})
                 continue
 
@@ -278,7 +277,7 @@ async def _handle_websocket(websocket: WebSocket, track_user_message: bool = Tru
                         await asyncio.sleep(0.008)
                 except Exception as e:
                     logger.exception("Orchestrator processing failed")
-                    await manager.send(session_id, {"type": "error", "content": f"Processing failed: {str(e)}"})
+                    await manager.send(session_id, {"type": "error", "content": f"Processing failed: {e!s}"})
 
             await manager.send(session_id, {
                 "type": "stream_end",
@@ -296,8 +295,8 @@ async def _handle_websocket(websocket: WebSocket, track_user_message: bool = Tru
                 "type": "error",
                 "content": "An internal error occurred. Please try again.",
             })
-        except Exception:
-            pass
+        except Exception:  # the socket may already be closed
+            logger.debug("Could not deliver WebSocket error [%s]", session_id, exc_info=True)
     finally:
         await manager.disconnect(session_id)
 

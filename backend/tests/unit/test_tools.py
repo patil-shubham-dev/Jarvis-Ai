@@ -1,6 +1,7 @@
 """Unit tests for ToolRegistry."""
 
 import pytest
+
 from app.tools import ToolRegistry
 
 

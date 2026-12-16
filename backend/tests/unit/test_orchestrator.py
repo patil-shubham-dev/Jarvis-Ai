@@ -1,6 +1,7 @@
 """Unit tests for AgentOrchestrator."""
 
 import pytest
+
 from app.agents.orchestrator import AgentOrchestrator
 from app.database.vector_db import VectorDB
 from app.models.intent import IntentCategory

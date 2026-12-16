@@ -1,29 +1,31 @@
 import asyncio
 import logging
 import uuid
+from collections.abc import Callable
 from datetime import datetime
-from typing import Optional, Dict, Any, List, Callable
-from app.config import config
-from app.models.agent import AgentState, Plan, PlanStep
-from app.models.intent import IntentCategory, IntentClassification
+from typing import Any
+
 from app.agents.base import BaseAgent
 from app.agents.conversation import ConversationAgent
-from app.agents.planner import PlannerAgent
 from app.agents.memory import MemoryAgent
+from app.agents.planner import PlannerAgent
+from app.config import config
 from app.database.vector_db import VectorDB
 from app.knowledge.base import KnowledgeSource
+from app.models.agent import AgentState, Plan, PlanStep
+from app.models.intent import IntentCategory, IntentClassification
 
 logger = logging.getLogger(__name__)
 
 class AgentOrchestrator(BaseAgent):
-    def __init__(self, db: VectorDB = None, knowledge_source: KnowledgeSource = None):
+    def __init__(self, db: VectorDB | None = None, knowledge_source: KnowledgeSource | None = None):
         super().__init__("orchestrator")
         self.db = db or VectorDB()
         self.memory_agent = MemoryAgent(self.db, knowledge_source)
         self.conversation_agent = ConversationAgent()
         self.planner_agent = PlannerAgent()
-        self._event_handlers: Dict[str, List[Callable]] = {}
-        self.active_tasks: Dict[str, asyncio.Task] = {}
+        self._event_handlers: dict[str, list[Callable]] = {}
+        self.active_tasks: dict[str, asyncio.Task] = {}
 
     def on(self, event_type: str, handler: Callable):
         if event_type not in self._event_handlers:
@@ -33,16 +35,16 @@ class AgentOrchestrator(BaseAgent):
     def _clear_handlers(self):
         self._event_handlers.clear()
 
-    async def _emit(self, event_type: str, data: Dict[str, Any]):
+    async def _emit(self, event_type: str, data: dict[str, Any]):
         handlers = self._event_handlers.get(event_type, [])
         for handler in handlers:
             try:
                 await handler({"type": event_type, **data})
-            except Exception as e:
-                logger.error(f"Event handler failed for {event_type}: {e}")
+            except Exception as exc:  # noqa: BLE001 - isolate event handler failures
+                logger.error("Event handler failed for %s: %s", event_type, exc)
 
     async def process_message(self, session_id: str, text: str,
-                              on_event: Callable = None) -> str:
+                              on_event: Callable | None = None) -> str:
         try:
             if not text or not text.strip():
                 return self._fallback_response(text)
@@ -91,16 +93,16 @@ class AgentOrchestrator(BaseAgent):
             self._clear_handlers()
 
     async def process_message_stream(self, session_id: str, text: str,
-                                      on_event: Callable = None) -> str:
+                                      on_event: Callable | None = None) -> str:
         full_response = await self.process_message(session_id, text, on_event)
         return full_response
 
-    async def _classify_intent(self, text: str) -> Optional[IntentClassification]:
+    async def _classify_intent(self, text: str) -> IntentClassification | None:
         try:
             intent = await self.conversation_agent.classify_intent(text)
             return intent
-        except Exception as e:
-            logger.error(f"Intent classification failed: {e}")
+        except Exception as exc:  # noqa: BLE001 - classification failures fall back to casual
+            logger.error("Intent classification failed: %s", exc)
             return IntentClassification(
                 category=IntentCategory.CASUAL,
                 confidence=1.0,
@@ -108,7 +110,7 @@ class AgentOrchestrator(BaseAgent):
             )
 
     async def _create_and_execute_plan(self, text: str,
-                                        intent: IntentClassification) -> Optional[Plan]:
+                                        intent: IntentClassification) -> Plan | None:
         self.state = AgentState.PLANNING
         self.think(f"Creating plan for {intent.category}...")
         await self._emit("plan", {"content": f"Creating plan for: {intent.category}", "steps": []})
@@ -140,9 +142,9 @@ class AgentOrchestrator(BaseAgent):
             plan = await self._execute_plan_steps(plan)
             return plan
 
-        except Exception as e:
-            logger.error(f"Planning failed: {e}")
-            await self._emit("plan", {"error": str(e)})
+        except Exception as exc:  # noqa: BLE001 - planning failures return a controlled fallback
+            logger.error("Planning failed: %s", exc)
+            await self._emit("plan", {"error": str(exc)})
             return None
 
     async def _execute_plan_steps(self, plan: Plan) -> Plan:
@@ -172,9 +174,9 @@ class AgentOrchestrator(BaseAgent):
                 step.simulated = result.get("simulated", False)
                 if not result.get("success"):
                     step.error = result.get("error")
-            except Exception as e:
+            except Exception as exc:  # noqa: BLE001 - record step failure without aborting the run
                 step.status = "failed"
-                step.error = str(e)
+                step.error = str(exc)
 
             step.completed_at = datetime.now()
 
@@ -208,14 +210,12 @@ class AgentOrchestrator(BaseAgent):
 
         return plan
 
-    async def _execute_step(self, step: PlanStep) -> Dict[str, Any]:
+    async def _execute_step(self, step: PlanStep) -> dict[str, Any]:
         from app.tools import ToolRegistry
         registry = ToolRegistry()
 
         tool_name = step.action_type
-        if tool_name in ["android_intent", "app_launch", "device_control"]:
-            tool_name = "android_bridge"
-        elif tool_name == "android_workflow":
+        if tool_name in ["android_intent", "app_launch", "device_control"] or tool_name == "android_workflow":
             tool_name = "android_bridge"
         elif tool_name == "reasoning":
             return {
@@ -237,8 +237,8 @@ class AgentOrchestrator(BaseAgent):
                 "verification": "unavailable",
                 "simulated": True,
             }
-        except Exception as e:
-            return {"success": False, "error": str(e)}
+        except Exception as exc:  # noqa: BLE001 - tool failures return a structured step result
+            return {"success": False, "error": str(exc)}
 
     async def _should_continue_after_failure(self, plan: Plan, failed_index: int) -> bool:
         remaining = [s for i, s in enumerate(plan.steps) if i > failed_index]
@@ -295,6 +295,6 @@ class AgentOrchestrator(BaseAgent):
         return "I'm having trouble processing that request. Could you rephrase it?"
 
     async def shutdown(self):
-        for task_id, task in self.active_tasks.items():
+        for task in self.active_tasks.values():
             task.cancel()
         self.active_tasks.clear()

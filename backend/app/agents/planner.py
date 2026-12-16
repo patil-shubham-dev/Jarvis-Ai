@@ -1,10 +1,12 @@
-from typing import List, Dict, Any
-from pydantic import BaseModel
-from langchain_openai import ChatOpenAI
-from langchain.prompts import ChatPromptTemplate
-from langchain.output_parsers import PydanticOutputParser
-from app.models.task_contract import RiskClass
 import logging
+from typing import Any
+
+from langchain.output_parsers import PydanticOutputParser
+from langchain.prompts import ChatPromptTemplate
+from langchain_openai import ChatOpenAI
+from pydantic import BaseModel
+
+from app.models.task_contract import RiskClass
 
 logger = logging.getLogger(__name__)
 
@@ -12,7 +14,7 @@ class TaskStep(BaseModel):
     id: str
     description: str
     action_type: str # "android_intent", "system_call", "app_launch", "reasoning"
-    params: Dict[str, Any]
+    params: dict[str, Any]
     status: str = "pending"
     risk_class: RiskClass = RiskClass.SAFE
     requires_approval: bool = False
@@ -22,7 +24,7 @@ class TaskStep(BaseModel):
 
 class TaskPlan(BaseModel):
     goal: str
-    steps: List[TaskStep]
+    steps: list[TaskStep]
     estimated_time: str
 
 class PlannerAgent:
@@ -32,14 +34,15 @@ class PlannerAgent:
         self.parser = PydanticOutputParser(pydantic_object=TaskPlan)
         try:
             self.llm = ChatOpenAI(model=self.model_name, temperature=0)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - planner falls back to templates when LLM init fails
             # The orchestrator must start even when no OpenAI key is
             # configured; other providers and the template path still work.
             logger.warning("Planner LLM unavailable, using template plans: %s", exc)
             self.llm = None
 
-    async def create_plan(self, goal: str, context: Dict[str, Any] = {}) -> TaskPlan:
+    async def create_plan(self, goal: str, context: dict[str, Any] | None = None) -> TaskPlan:
         """Decomposes a complex mobile-centric goal into executable steps."""
+        context = context or {}
         lower_goal = goal.lower()
         if "instagram" in lower_goal and any(word in lower_goal for word in ("dm", "message", "enquir", "collab")):
             return TaskPlan(

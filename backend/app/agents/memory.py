@@ -1,7 +1,8 @@
-from typing import Dict, Any
+import logging
+from typing import Any
+
 from app.database.vector_db import VectorDB
 from app.knowledge.base import KnowledgeSource, KnowledgeSourceStatus
-import logging
 
 logger = logging.getLogger(__name__)
 
@@ -23,19 +24,15 @@ class MemoryAgent:
 
         return "\n".join(context_parts)
 
-    async def store_memory(self, text: str, metadata: Dict[str, Any], id: str):
+    async def store_memory(self, text: str, metadata: dict[str, Any], id: str):
         await self.db.add_conversation_async(text, metadata, id)
         logger.info(f"Stored memory: {id}")
 
     async def search_knowledge(self, query: str, limit: int = 5) -> str:
         results = await self.db.search_documents_async(query, n_results=limit)
-
-        context_parts = []
-        if results and results.get('documents') and results['documents']:
-            for doc in results['documents'][0]:
-                context_parts.append(doc)
-
-        return "\n".join(context_parts)
+        if results and results.get("documents") and results["documents"]:
+            return "\n".join(results["documents"][0])
+        return ""
 
     async def search_external_knowledge(self, query: str, limit: int = 5) -> str:
         if not self.knowledge_source or self.knowledge_source.status != KnowledgeSourceStatus.READY:
@@ -47,6 +44,6 @@ class MemoryAgent:
                 for item in items
                 if item.text and item.sensitivity != "secret"
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - external retrieval is best-effort
             logger.warning("External knowledge lookup failed: %s", exc)
             return ""

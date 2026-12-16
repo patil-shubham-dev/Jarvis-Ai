@@ -1,8 +1,9 @@
 import asyncio
 import functools
-import chromadb
-from typing import Dict, Any
 import logging
+from typing import Any
+
+import chromadb
 
 logger = logging.getLogger(__name__)
 
@@ -22,66 +23,66 @@ class VectorDB:
         loop = asyncio.get_running_loop()
         return await loop.run_in_executor(self._executor, functools.partial(fn, *args, **kwargs))
 
-    async def add_conversation_async(self, text: str, metadata: Dict[str, Any], id: str):
+    async def add_conversation_async(self, text: str, metadata: dict[str, Any], id: str):
         try:
             await self._run_sync(
                 self.conversations.add,
                 documents=[text], metadatas=[metadata], ids=[id]
             )
-        except Exception as e:
-            logger.exception(f"Failed to add conversation to ChromaDB: {e}")
+        except Exception:
+            logger.exception("Failed to add conversation to ChromaDB")
 
-    async def search_conversations_async(self, query: str, n_results: int = 5) -> Dict[str, Any]:
+    async def search_conversations_async(self, query: str, n_results: int = 5) -> dict[str, Any]:
         try:
             return await self._run_sync(
                 self.conversations.query,
                 query_texts=[query], n_results=n_results
             )
-        except Exception as e:
-            logger.exception(f"ChromaDB search failed: {e}")
+        except Exception:
+            logger.exception("ChromaDB search failed")
             return {"ids": [], "documents": [], "metadatas": [], "distances": []}
 
-    async def add_document_async(self, text: str, metadata: Dict[str, Any], id: str):
+    async def add_document_async(self, text: str, metadata: dict[str, Any], id: str):
         try:
             await self._run_sync(
                 self.documents.add,
                 documents=[text], metadatas=[metadata], ids=[id]
             )
-        except Exception as e:
-            logger.exception(f"Failed to add document to ChromaDB: {e}")
+        except Exception:
+            logger.exception("Failed to add document to ChromaDB")
 
-    async def search_documents_async(self, query: str, n_results: int = 5) -> Dict[str, Any]:
+    async def search_documents_async(self, query: str, n_results: int = 5) -> dict[str, Any]:
         try:
             return await self._run_sync(
                 self.documents.query,
                 query_texts=[query], n_results=n_results
             )
-        except Exception as e:
-            logger.exception(f"ChromaDB document search failed: {e}")
+        except Exception:
+            logger.exception("ChromaDB document search failed")
             return {"ids": [], "documents": [], "metadatas": [], "distances": []}
 
-    def add_conversation(self, text: str, metadata: Dict[str, Any], id: str):
+    def add_conversation(self, text: str, metadata: dict[str, Any], id: str):
         try:
             self.conversations.add(documents=[text], metadatas=[metadata], ids=[id])
-        except Exception as e:
-            logger.exception(f"Failed to add conversation to ChromaDB: {e}")
+        except Exception:
+            logger.exception("Failed to add conversation to ChromaDB")
 
-    def search_conversations(self, query: str, n_results: int = 5) -> Dict[str, Any]:
+    def search_conversations(self, query: str, n_results: int = 5) -> dict[str, Any]:
         try:
             return self.conversations.query(query_texts=[query], n_results=n_results)
-        except Exception as e:
-            logger.exception(f"ChromaDB search failed: {e}")
+        except Exception:
+            logger.exception("ChromaDB search failed")
             return {"ids": [], "documents": [], "metadatas": [], "distances": []}
 
-    def add_document(self, text: str, metadata: Dict[str, Any], id: str):
+    def add_document(self, text: str, metadata: dict[str, Any], id: str):
         try:
             self.documents.add(documents=[text], metadatas=[metadata], ids=[id])
-        except Exception as e:
-            logger.exception(f"Failed to add document to ChromaDB: {e}")
+        except Exception:
+            logger.exception("Failed to add document to ChromaDB")
 
-    def search_documents(self, query: str, n_results: int = 5) -> Dict[str, Any]:
+    def search_documents(self, query: str, n_results: int = 5) -> dict[str, Any]:
         try:
             return self.documents.query(query_texts=[query], n_results=n_results)
-        except Exception as e:
-            logger.exception(f"ChromaDB document search failed: {e}")
+        except Exception:
+            logger.exception("ChromaDB document search failed")
             return {"ids": [], "documents": [], "metadatas": [], "distances": []}

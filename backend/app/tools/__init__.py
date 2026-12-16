@@ -1,15 +1,16 @@
-import asyncio
 import ast
-import io
+import asyncio
 import contextlib
-from typing import Dict, Any, Callable
+import io
 import logging
+from collections.abc import Callable
+from typing import Any, ClassVar
 
 logger = logging.getLogger(__name__)
 
 class ToolRegistry:
     _instance = None
-    _tools: Dict[str, Callable] = {}
+    _tools: ClassVar[dict[str, Callable]] = {}
 
     def __new__(cls):
         if cls._instance is None:
@@ -31,7 +32,7 @@ class ToolRegistry:
     def unregister(self, name: str):
         self._tools.pop(name, None)
 
-    async def execute(self, name: str, params: Dict[str, Any] = None) -> Any:
+    async def execute(self, name: str, params: dict[str, Any] | None = None) -> Any:
         handler = self._tools.get(name)
         if handler is None:
             available = [k for k, v in self._tools.items() if v is not None]
@@ -46,7 +47,7 @@ class ToolRegistry:
             return await handler(**params)
         return handler(**params)
 
-    def list_tools(self) -> Dict[str, str]:
+    def list_tools(self) -> dict[str, str]:
         return {
             name: "implemented" if handler is not None else "not_implemented"
             for name, handler in self._tools.items()
@@ -92,8 +93,8 @@ async def _web_search_handler(query: str, num_results: int = 5):
             if snippets:
                 return "\n".join(f"- {s}" for s in snippets)
             return f"No results found for '{query}'"
-    except Exception as e:
-        return f"Web search failed: {e}"
+    except Exception as exc:  # noqa: BLE001 - surface search failures to the tool caller
+        return f"Web search failed: {exc}"
 
 ToolRegistry().register("web_search", _web_search_handler)
 
@@ -126,16 +127,16 @@ async def _code_exec_handler(code: str, language: str = "python"):
     output = io.StringIO()
     try:
         with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
-            exec(code, {"__builtins__": SAFE_BUILTINS})
+            exec(code, {"__builtins__": SAFE_BUILTINS})  # noqa: S102 - code_exec is an explicit tool
         result = output.getvalue()
         return result if result else "Code executed successfully (no output)"
-    except Exception as e:
-        return f"Execution error: {e}"
+    except Exception as exc:  # noqa: BLE001 - surface user-code failures as tool output
+        return f"Execution error: {exc}"
 
 ToolRegistry().register("code_exec", _code_exec_handler)
 
 # Register Android bridge handler
-async def _android_bridge_handler(action: str, params: dict = None):
+async def _android_bridge_handler(action: str, params: dict[str, Any] | None = None):
     from app.device_bridge import bridge_manager
     result = await bridge_manager.execute(action, params or {})
     result.setdefault("action", action)

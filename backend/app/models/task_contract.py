@@ -1,7 +1,7 @@
 """Structured task metadata shared by planning, policy, and execution."""
 
 from enum import Enum
-from typing import Any, Dict, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -32,7 +32,7 @@ class ActionContract(BaseModel):
     """The minimum information required before a tool may execute."""
 
     tool_name: str
-    arguments: Dict[str, Any] = Field(default_factory=dict)
+    arguments: dict[str, Any] = Field(default_factory=dict)
     risk_class: RiskClass = RiskClass.SAFE
     requires_approval: bool = False
     approval_state: ApprovalState = ApprovalState.NOT_REQUIRED
@@ -46,8 +46,8 @@ class ActionResult(BaseModel):
     """A truthful execution result; success requires verification when defined."""
 
     success: bool
-    output: Optional[Any] = None
-    error: Optional[str] = None
-    evidence: Dict[str, Any] = Field(default_factory=dict)
+    output: Any | None = None
+    error: str | None = None
+    evidence: dict[str, Any] = Field(default_factory=dict)
     verification: VerificationState = VerificationState.NOT_STARTED
     simulated: bool = False

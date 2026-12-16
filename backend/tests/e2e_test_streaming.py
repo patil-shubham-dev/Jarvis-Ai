@@ -6,9 +6,10 @@ Usage:
     pytest tests/e2e_test_streaming.py -v
 """
 
-import json
-import pytest
 import asyncio
+import json
+
+import pytest
 import websockets
 
 WS_URL = "ws://localhost:8000/ws/chat"
@@ -37,7 +38,7 @@ class TestWebSocketStreaming:
                     events.append(data)
                     if data.get("type") == "stream_end":
                         break
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     pytest.fail("Timed out waiting for stream_end")
 
         types = [e["type"] for e in events]
@@ -70,7 +71,7 @@ class TestWebSocketStreaming:
                         got_user_msg = True
                         assert "content" in data and "timestamp" in data
                         break
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     pytest.fail("Timed out waiting for user_message")
         assert got_user_msg, "Did not receive user_message event"
 
@@ -87,7 +88,7 @@ class TestWebSocketStreaming:
                     events.append(data)
                     if data.get("type") == "stream_end":
                         break
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     pytest.fail("Timed out waiting for stream_end")
         assert len(events) > 0, "Server did not respond after empty text + valid message"
 

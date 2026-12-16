@@ -4,7 +4,7 @@ import asyncio
 import logging
 import secrets
 from dataclasses import dataclass, field
-from typing import Any, Dict, Optional
+from typing import Any
 
 from fastapi import WebSocket
 
@@ -15,13 +15,13 @@ logger = logging.getLogger(__name__)
 class ConnectedDevice:
     device_id: str
     websocket: WebSocket
-    pending: Dict[str, asyncio.Future] = field(default_factory=dict)
+    pending: dict[str, asyncio.Future] = field(default_factory=dict)
 
 
 class AndroidBridgeManager:
     def __init__(self, token: str = ""):
         self.token = token
-        self._devices: Dict[str, ConnectedDevice] = {}
+        self._devices: dict[str, ConnectedDevice] = {}
         self._lock = asyncio.Lock()
 
     @property
@@ -49,7 +49,7 @@ class AndroidBridgeManager:
                 await self._cancel_pending(current, "Device disconnected")
                 self._devices.pop(device_id, None)
 
-    async def handle_result(self, device_id: str, message: Dict[str, Any]) -> bool:
+    async def handle_result(self, device_id: str, message: dict[str, Any]) -> bool:
         device = self._devices.get(device_id)
         if not device:
             return False
@@ -60,7 +60,7 @@ class AndroidBridgeManager:
         future.set_result(message.get("result", {"success": False, "error": "Malformed bridge result"}))
         return True
 
-    async def execute(self, action: str, params: Dict[str, Any], timeout: float = 30.0) -> Dict[str, Any]:
+    async def execute(self, action: str, params: dict[str, Any], timeout: float = 30.0) -> dict[str, Any]:
         if not self.enabled:
             return {"success": False, "status": "disabled", "error": "Android bridge is not configured"}
         if not self._devices:
@@ -82,9 +82,9 @@ class AndroidBridgeManager:
             if isinstance(result, dict):
                 return result
             return {"success": False, "status": "invalid_result", "error": "Android returned an invalid result"}
-        except asyncio.TimeoutError:
+        except TimeoutError:
             return {"success": False, "status": "timeout", "error": "Android did not respond before the bridge timeout"}
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - report transport failure as a bridge result
             logger.warning("Android bridge action failed: %s", exc)
             return {"success": False, "status": "transport_error", "error": str(exc)}
         finally:

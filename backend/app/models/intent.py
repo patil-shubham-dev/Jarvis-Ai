@@ -1,6 +1,8 @@
-from pydantic import BaseModel
 from enum import Enum
-from typing import Optional, Dict, Any
+from typing import Any
+
+from pydantic import BaseModel
+
 
 class IntentCategory(str, Enum):
     CASUAL = "casual conversation"
@@ -20,5 +22,5 @@ class IntentClassification(BaseModel):
     category: IntentCategory
     confidence: float
     reasoning: str
-    extracted_entities: Dict[str, Any] = {}
-    structured_output: Optional[Dict[str, Any]] = None
+    extracted_entities: dict[str, Any] = {}
+    structured_output: dict[str, Any] | None = None

@@ -1,8 +1,12 @@
 """Shared FastAPI dependencies."""
 
-from app.providers import ProviderGateway
 from app.config import config
-from app.knowledge import NotionMCPConfig, ScopedNotionMCPSource, StreamableHTTPMCPCaller
+from app.knowledge import (
+    NotionMCPConfig,
+    ScopedNotionMCPSource,
+    StreamableHTTPMCPCaller,
+)
+from app.providers import ProviderGateway
 
 gateway = ProviderGateway()
 

@@ -5,10 +5,11 @@ silently broaden workspace access. A desktop/app host can provide the actual
 MCP caller while Jarvis enforces the product-level scope and result shape.
 """
 
-from dataclasses import dataclass, field
-from typing import Any, Awaitable, Callable, Dict, List, Optional
 import json
 import logging
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from typing import Any
 
 import httpx
 
@@ -17,7 +18,7 @@ from .base import KnowledgeItem, KnowledgeSource, KnowledgeSourceStatus
 logger = logging.getLogger(__name__)
 
 
-MCPCall = Callable[[str, Dict[str, Any]], Awaitable[Dict[str, Any]]]
+MCPCall = Callable[[str, dict[str, Any]], Awaitable[dict[str, Any]]]
 
 
 @dataclass
@@ -46,9 +47,9 @@ class StreamableHTTPMCPCaller:
         self.timeout = timeout
         self._request_id = 0
         self._initialized = False
-        self._session_id: Optional[str] = None
+        self._session_id: str | None = None
 
-    async def __call__(self, method: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+    async def __call__(self, method: str, payload: dict[str, Any]) -> dict[str, Any]:
         tool_name = payload.pop("tool_name", None)
         if not tool_name:
             raise ValueError("MCP tool_name is required")
@@ -92,7 +93,7 @@ class StreamableHTTPMCPCaller:
         except Exception:
             logger.debug("MCP initialized notification was not accepted", exc_info=True)
 
-    async def _post(self, body: Dict[str, Any]) -> Dict[str, Any]:
+    async def _post(self, body: dict[str, Any]) -> dict[str, Any]:
         headers = {
             "Authorization": f"Bearer {self.token}",
             "Accept": "application/json, text/event-stream",
@@ -111,18 +112,18 @@ class StreamableHTTPMCPCaller:
         return response.json()
 
     @staticmethod
-    def _parse_sse(value: str) -> Dict[str, Any]:
+    def _parse_sse(value: str) -> dict[str, Any]:
         for line in value.splitlines():
             if line.startswith("data:"):
                 return json.loads(line[5:].strip())
         raise RuntimeError("MCP stream contained no JSON data event")
 
     @staticmethod
-    def _result_text(result: Dict[str, Any]) -> str:
+    def _result_text(result: dict[str, Any]) -> str:
         return " ".join(str(item.get("text", "")) for item in result.get("content", [])).strip()
 
     @staticmethod
-    def _unwrap_result(result: Dict[str, Any]) -> Dict[str, Any]:
+    def _unwrap_result(result: dict[str, Any]) -> dict[str, Any]:
         structured = result.get("structuredContent")
         if isinstance(structured, dict):
             return structured
@@ -132,7 +133,7 @@ class StreamableHTTPMCPCaller:
 class ScopedNotionMCPSource(KnowledgeSource):
     name = "notion_mcp"
 
-    def __init__(self, call: Optional[MCPCall] = None, config: Optional[NotionMCPConfig] = None):
+    def __init__(self, call: MCPCall | None = None, config: NotionMCPConfig | None = None):
         self._call = call
         self.config = config or NotionMCPConfig()
         self._status = (
@@ -143,13 +144,13 @@ class ScopedNotionMCPSource(KnowledgeSource):
     def status(self) -> KnowledgeSourceStatus:
         return self._status
 
-    def _scope(self) -> Dict[str, Any]:
+    def _scope(self) -> dict[str, Any]:
         return {
             "page_ids": sorted(self.config.allowed_page_ids),
             "database_ids": sorted(self.config.allowed_database_ids),
         }
 
-    async def search(self, query: str, limit: int = 5) -> List[KnowledgeItem]:
+    async def search(self, query: str, limit: int = 5) -> list[KnowledgeItem]:
         if not self._call:
             return []
         payload = {"query": query, "limit": min(max(limit, 1), 25), "scope": self._scope()}
@@ -168,7 +169,7 @@ class ScopedNotionMCPSource(KnowledgeSource):
         row = response.get("result")
         return self._item(row) if row and self._is_allowed(row) else None
 
-    async def preview_write(self, item_id: str, changes: Dict[str, Any]) -> Dict[str, Any]:
+    async def preview_write(self, item_id: str, changes: dict[str, Any]) -> dict[str, Any]:
         if not self._call:
             return {"allowed": False, "reason": "Notion MCP is disconnected"}
         if not self.config.allow_writes:
@@ -186,11 +187,11 @@ class ScopedNotionMCPSource(KnowledgeSource):
     def _is_allowed_id(self, item_id: str) -> bool:
         return item_id in self.config.allowed_page_ids or item_id in self.config.allowed_database_ids
 
-    def _is_allowed(self, row: Dict[str, Any]) -> bool:
+    def _is_allowed(self, row: dict[str, Any]) -> bool:
         return self._is_allowed_id(str(row.get("id", "")))
 
     @staticmethod
-    def _item(row: Dict[str, Any]) -> KnowledgeItem:
+    def _item(row: dict[str, Any]) -> KnowledgeItem:
         return KnowledgeItem(
             id=str(row.get("id", "")),
             title=str(row.get("title", "")),
