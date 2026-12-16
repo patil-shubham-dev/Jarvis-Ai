@@ -1,5 +1,6 @@
 package com.jarvisai.app.service
 
+import android.animation.ValueAnimator
 import android.app.Service
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -86,7 +87,7 @@ class JarvisOverlayService : Service(), ApprovalGate.Presenter {
 
     private fun showOverlay() {
         if (overlayView != null) {
-            overlayView?.animate()?.alpha(1f)?.setDuration(300)?.start()
+            overlayView?.fadeTo(1f, 300)
             resetAutoHideTimer()
             return
         }
@@ -168,10 +169,10 @@ class JarvisOverlayService : Service(), ApprovalGate.Presenter {
         captionRunnable?.let { handler.removeCallbacks(it) }
         caption.visibility = View.VISIBLE
         captionRunnable = Runnable {
-            caption.animate().alpha(0f).setDuration(200).withEndAction {
+            caption.fadeTo(0f, 200) {
                 caption.visibility = View.GONE
                 caption.alpha = 1f
-            }.start()
+            }
         }
         handler.postDelayed(captionRunnable!!, 4000)
     }
@@ -250,9 +251,9 @@ class JarvisOverlayService : Service(), ApprovalGate.Presenter {
         // Don't hide if task is running or Jarvis is talking/listening
         if (isTaskRunning || currentOrbState == OrbState.LISTENING || currentOrbState == OrbState.THINKING || currentOrbState == OrbState.ANALYZING || currentOrbState == OrbState.EXECUTING || currentOrbState == OrbState.PAUSED) return
         hideRunnable = Runnable {
-            overlayView?.animate()?.alpha(0f)?.setDuration(1000)?.withEndAction {
+            overlayView?.fadeTo(0f, 1000) {
                 hideOverlay()
-            }?.start()
+            }
         }
         handler.postDelayed(hideRunnable!!, 5000)
     }
@@ -328,14 +329,14 @@ class JarvisOverlayService : Service(), ApprovalGate.Presenter {
     }
 
     private fun hideOverlay() {
-        overlayView?.animate()?.alpha(0f)?.setDuration(500)?.withEndAction {
-                    try {
-                        windowManager?.removeView(overlayView)
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Failed to remove overlay", e)
-                    }
+        overlayView?.fadeTo(0f, 500) {
+            try {
+                windowManager?.removeView(overlayView)
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to remove overlay", e)
+            }
             overlayView = null
-        }?.start()
+        }
         hideBorder()
         hideTimeline()
     }
@@ -426,19 +427,19 @@ class JarvisOverlayService : Service(), ApprovalGate.Presenter {
                 try {
                     windowManager?.addView(meetingPillView, params)
                     meetingPillView?.alpha = 0f
-                    meetingPillView?.animate()?.alpha(1f)?.setDuration(500)?.start()
+                    meetingPillView?.fadeTo(1f, 500)
                 } catch (e: Exception) {
                     meetingPillView = null
                 }
             } else {
-                meetingPillView?.animate()?.alpha(0f)?.setDuration(500)?.withEndAction {
+                meetingPillView?.fadeTo(0f, 500) {
                     try {
                         windowManager?.removeView(meetingPillView)
                     } catch (e: Exception) {
                         Log.w(TAG, "Failed to remove meeting pill", e)
                     }
                     meetingPillView = null
-                }?.start()
+                }
             }
         }
     }
@@ -460,9 +461,9 @@ class JarvisOverlayService : Service(), ApprovalGate.Presenter {
             val textView = currentOverlay.findViewById<TextView>(R.id.status_text) ?: return@post
 
             if (message.isBlank()) {
-                bubble.animate().alpha(0f).setDuration(200).withEndAction {
+                bubble.fadeTo(0f, 200) {
                     bubble.visibility = View.GONE
-                }.start()
+                }
                 return@post
             }
 
@@ -725,7 +726,7 @@ class JarvisOverlayService : Service(), ApprovalGate.Presenter {
             wm.addView(view, params)
             interventionView = view
             view.alpha = 0f
-            view.animate()?.alpha(1f)?.setDuration(200)?.start()
+            view.fadeTo(1f, 200)
 
             // A long target or a typed message can make the card taller than
             // the screen. Cap the window, then let the card scroll so the
@@ -785,6 +786,18 @@ class JarvisOverlayService : Service(), ApprovalGate.Presenter {
         title = "Jarvis Active",
         text = "Ready to assist you on-device."
     )
+
+    /** Fade respecting the system animator scale; jumps straight to the end state. */
+    private fun View.fadeTo(targetAlpha: Float, duration: Long, onEnd: (() -> Unit)? = null) {
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            alpha = targetAlpha
+            onEnd?.invoke()
+            return
+        }
+        animate().alpha(targetAlpha).setDuration(duration).apply {
+            if (onEnd != null) withEndAction(onEnd)
+        }.start()
+    }
 
     companion object {
         private const val NOTIF_ID = 1001

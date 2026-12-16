@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -22,6 +21,7 @@ interface StreamMessageProps {
 function formatTimestamp(ts: string): string {
   try {
     const d = new Date(ts);
+    if (Number.isNaN(d.getTime())) return ts;
     return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   } catch {
     return ts;
@@ -37,7 +37,7 @@ function formatElapsed(seconds: number): string {
 
 const components: Components = {
   pre: ({ children }) => (
-    <pre className="bg-[#2C2C2C] text-[#E5E0D8] p-3 rounded-xl overflow-x-auto my-2 text-xs leading-relaxed">
+    <pre className="my-2 overflow-x-auto rounded-[7px] border border-line bg-card p-3 font-mono text-xs leading-relaxed text-ink">
       {children}
     </pre>
   ),
@@ -45,77 +45,50 @@ const components: Components = {
     const isInline = !className;
     if (isInline) {
       return (
-        <code className="bg-[#F0EBE5] text-[#F86607] px-1.5 py-0.5 rounded-md text-xs font-mono">
+        <code className="rounded-[4px] bg-card px-1.5 py-0.5 font-mono text-[0.85em] text-ink">
           {children}
         </code>
       );
     }
-    return (
-      <code className={className}>
-        {children}
-      </code>
-    );
+    return <code className={cn("font-mono", className)}>{children}</code>;
   },
-  h2: ({ children }) => (
-    <h2 className="text-base font-semibold mt-4 mb-2">{children}</h2>
-  ),
-  h3: ({ children }) => (
-    <h3 className="text-sm font-semibold mt-3 mb-1.5">{children}</h3>
-  ),
+  h1: ({ children }) => <h1 className="mt-4 mb-2 text-base font-semibold text-ink">{children}</h1>,
+  h2: ({ children }) => <h2 className="mt-4 mb-2 text-[15px] font-semibold text-ink">{children}</h2>,
+  h3: ({ children }) => <h3 className="mt-3 mb-1.5 text-sm font-semibold text-ink">{children}</h3>,
+  h4: ({ children }) => <h4 className="mt-3 mb-1 text-sm font-semibold text-ink">{children}</h4>,
   blockquote: ({ children }) => (
-    <blockquote className="border-l-3 border-[#FF8425] pl-3 italic my-2 opacity-80">
+    <blockquote className="my-2 rounded-[7px] border border-line bg-card px-3 py-2 font-serif text-[13px] leading-relaxed text-sub">
       {children}
     </blockquote>
   ),
-  strong: ({ children }) => (
-    <strong className="font-semibold">{children}</strong>
-  ),
+  strong: ({ children }) => <strong className="font-semibold text-ink">{children}</strong>,
   img: ({ src, alt }) => (
-    <img src={src} alt={alt} className="max-w-full rounded-xl my-2" />
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={typeof src === "string" ? src : undefined} alt={alt || ""} className="my-2 max-w-full rounded-[7px] border border-line" />
   ),
   a: ({ href, children }) => (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="text-[#F86607] underline">
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="font-medium text-ink underline decoration-line decoration-2 underline-offset-2 hover:decoration-ink"
+    >
       {children}
     </a>
   ),
   table: ({ children }) => (
-    <table className="w-full my-2 border-collapse">{children}</table>
+    <div className="my-2 overflow-x-auto">
+      <table className="w-full border-collapse text-xs">{children}</table>
+    </div>
   ),
-  td: ({ children }) => (
-    <td className="border border-[#E5E0D8] px-3 py-1.5 text-xs">{children}</td>
-  ),
-  th: ({ children }) => (
-    <th className="border border-[#E5E0D8] px-3 py-1.5 text-xs font-semibold">{children}</th>
-  ),
+  td: ({ children }) => <td className="border border-line px-3 py-1.5 text-xs">{children}</td>,
+  th: ({ children }) => <th className="border border-line px-3 py-1.5 text-left text-xs font-semibold">{children}</th>,
   li: ({ children }) => <li className="ml-4 text-sm">{children}</li>,
-  ol: ({ children }) => <ol className="list-decimal ml-4 my-1">{children}</ol>,
-  ul: ({ children }) => <ul className="list-disc ml-4 my-1">{children}</ul>,
-  p: ({ children }) => <p className="my-1">{children}</p>,
+  ol: ({ children }) => <ol className="my-1 list-decimal ml-4">{children}</ol>,
+  ul: ({ children }) => <ul className="my-1 list-disc ml-4">{children}</ul>,
+  p: ({ children }) => <p className="my-1 first:mt-0 last:mb-0">{children}</p>,
+  hr: () => <hr className="my-3 border-line" />,
 };
-
-/** Animated typing dots: three bouncing dots */
-function TypingDots() {
-  return (
-    <span className="inline-flex items-center gap-1 ml-1 align-middle">
-      {[0, 1, 2].map((i) => (
-        <motion.span
-          key={i}
-          className="w-1.5 h-1.5 rounded-full bg-[#FF8425]"
-          animate={{
-            y: [0, -4, 0],
-            opacity: [0.4, 1, 0.4],
-          }}
-          transition={{
-            duration: 0.8,
-            repeat: Infinity,
-            delay: i * 0.15,
-            ease: "easeInOut",
-          }}
-        />
-      ))}
-    </span>
-  );
-}
 
 export function StreamMessage({
   content,
@@ -128,7 +101,6 @@ export function StreamMessage({
   streamElapsed,
 }: StreamMessageProps) {
   const [copied, setCopied] = useState(false);
-  const [showActions, setShowActions] = useState(false);
 
   const handleCopy = async () => {
     try {
@@ -138,36 +110,31 @@ export function StreamMessage({
     } catch {}
   };
 
-  // Error state
+  const roleLabel = role === "user" ? "You" : role === "system" ? "System" : "Jarvis";
+
   if (error) {
     return (
-      <motion.div
-        initial={{ opacity: 0, y: 10, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        className="flex flex-col max-w-[90%] mr-auto items-start"
-      >
-        <div className="p-4 rounded-2xl text-sm leading-relaxed bg-destructive/5 border border-destructive/20 rounded-tl-none w-full">
+      <div className="flex max-w-[90%] flex-col items-start mr-auto w-full sm:w-auto">
+        <div className="w-full rounded-[10px] border border-bad/40 bg-raised p-4 text-sm leading-relaxed">
           <div className="flex items-start gap-3">
-            <div className="w-8 h-8 rounded-xl bg-destructive/10 flex items-center justify-center flex-shrink-0">
-              <AlertCircle className="w-4 h-4 text-destructive" />
-            </div>
+            <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-bad" aria-hidden="true" />
             <div className="min-w-0 flex-1">
-              <span className="text-xs font-semibold text-destructive block mb-1">Error</span>
-              <p className="text-xs text-destructive/80">{error}</p>
-              <div className="flex items-center gap-2 mt-3">
+              <span className="mb-1 block text-xs font-semibold text-bad">Error</span>
+              <p className="text-xs leading-relaxed text-sub">{error}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
                 {onRetry && (
                   <button
                     onClick={onRetry}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-destructive/10 hover:bg-destructive/20 text-destructive text-[11px] font-medium transition-colors"
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-[7px] border border-line bg-raised px-3 text-xs font-medium text-ink transition-colors hover:bg-card"
                   >
-                    <RefreshCw className="w-3 h-3" />
+                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                     Retry
                   </button>
                 )}
                 {onDismiss && (
                   <button
                     onClick={onDismiss}
-                    className="px-3 py-1.5 rounded-xl hover:bg-muted text-muted-foreground text-[11px] transition-colors"
+                    className="inline-flex min-h-10 items-center rounded-[7px] px-3 text-xs font-medium text-sub transition-colors hover:bg-card hover:text-ink"
                   >
                     Dismiss
                   </button>
@@ -175,97 +142,84 @@ export function StreamMessage({
               </div>
             </div>
             {onDismiss && (
-              <button onClick={onDismiss} className="p-1 rounded-lg hover:bg-destructive/10 transition-colors flex-shrink-0">
-                <X className="w-3.5 h-3.5 text-destructive/60" />
+              <button
+                onClick={onDismiss}
+                aria-label="Dismiss error"
+                className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-[7px] text-sub transition-colors hover:bg-card hover:text-ink"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
           </div>
         </div>
-      </motion.div>
+      </div>
     );
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
+    <div
       className={cn(
-        "flex flex-col max-w-[85%]",
+        "flex flex-col max-w-[88%]",
         role === "user" ? "ml-auto items-end" : "mr-auto items-start"
       )}
-      onMouseEnter={() => setShowActions(true)}
-      onMouseLeave={() => setShowActions(false)}
     >
       <div
         className={cn(
-          "p-4 rounded-2xl text-sm leading-relaxed relative group",
+          "group relative px-4 py-3 text-sm leading-relaxed break-words",
           role === "user"
-            ? "bg-[#F86607] text-white rounded-tr-none shadow-sm"
+            ? "rounded-[10px] bg-card text-ink"
             : role === "system"
-            ? "bg-[#F5F2EC] text-[#6B6560] border border-[#E5E0D8] rounded-tl-none"
-            : "bg-white text-[#2C2C2C] border border-[#E5E0D8] rounded-tl-none shadow-sm"
+            ? "rounded-[10px] border border-line bg-card text-sub"
+            : "w-fit max-w-full rounded-[10px] border border-line bg-raised text-ink"
         )}
       >
         {role === "user" ? (
-          <p>{content}</p>
+          <p className="whitespace-pre-wrap">{content}</p>
         ) : (
           <ReactMarkdown components={components} remarkPlugins={[remarkGfm]}>
-            {content || (isStreaming ? "" : "")}
+            {content || ""}
           </ReactMarkdown>
         )}
 
-        {/* Copy button — appears on hover */}
         {role === "assistant" && !isStreaming && content && (
-          <AnimatePresence>
-            {showActions && (
-              <motion.button
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.8 }}
-                onClick={handleCopy}
-                className="absolute -top-2 -right-2 p-1.5 rounded-lg bg-card border border-border shadow-sm hover:bg-muted transition-colors"
-                title="Copy message"
-              >
-                {copied ? (
-                  <Check className="w-3.5 h-3.5 text-success" />
-                ) : (
-                  <Copy className="w-3.5 h-3.5 text-muted-foreground" />
-                )}
-              </motion.button>
-            )}
-          </AnimatePresence>
-        )}
-
-        {/* Streaming indicator — animated typing dots */}
-        {isStreaming && (
-          <span className="inline-flex items-center gap-1">
-            <TypingDots />
-          </span>
-        )}
-      </div>
-
-      {/* Footer: timestamp + streaming info */}
-      <div className="flex items-center gap-2 mt-1.5">
-        {timestamp && (
-          <span className="text-[10px] uppercase tracking-tighter text-[#9A9490]">
-            {role === "user" ? "You" : role === "system" ? "System" : "Jarvis"}
-            {" · "}
-            {formatTimestamp(timestamp)}
-          </span>
-        )}
-
-        {/* Streaming elapsed time */}
-        {isStreaming && streamElapsed !== undefined && streamElapsed > 2 && (
-          <motion.span
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="flex items-center gap-1 text-[10px] text-primary/60"
+          <button
+            onClick={handleCopy}
+            aria-label="Copy message"
+            title="Copy message"
+            className="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-[7px] border border-line bg-surface text-sub transition-opacity hover:text-ink focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
           >
-            <Clock className="w-3 h-3" />
-            {formatElapsed(streamElapsed)}
-          </motion.span>
+            {copied ? (
+              <Check className="h-3.5 w-3.5 text-good" aria-hidden="true" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+          </button>
+        )}
+        <span role="status" className="sr-only">
+          {copied ? "Copied to clipboard" : ""}
+        </span>
+
+        {isStreaming && (
+          <span className="mt-1 inline-flex items-center gap-2 font-mono text-[11px] text-hint">
+            <span className="live-dot" aria-hidden="true" />
+            {content ? "Working" : "Working…"}
+          </span>
         )}
       </div>
-    </motion.div>
+
+      <div className="mt-1.5 flex items-center gap-2">
+        {timestamp && (
+          <span className="font-mono text-[10px] text-hint">
+            {roleLabel} · {formatTimestamp(timestamp)}
+          </span>
+        )}
+        {isStreaming && streamElapsed !== undefined && streamElapsed > 2 && (
+          <span className="inline-flex items-center gap-1 font-mono text-[10px] text-hint">
+            <Clock className="h-3 w-3" aria-hidden="true" />
+            {formatElapsed(streamElapsed)}
+          </span>
+        )}
+      </div>
+    </div>
   );
 }

@@ -1,5 +1,6 @@
 package com.jarvisai.app.ui.views
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -48,15 +49,20 @@ class ExecutionVisualizerView @JvmOverloads constructor(
         super.onDraw(canvas)
 
         // Draw Taps
+        val animate = ValueAnimator.areAnimatorsEnabled()
         val tapIterator = taps.iterator()
         while (tapIterator.hasNext()) {
             val tap = tapIterator.next()
             tapPaint.alpha = tap.alpha
             canvas.drawCircle(tap.x, tap.y, tap.radius, tap.paint())
             
-            tap.radius += 5f
-            tap.alpha -= 10
-            if (tap.alpha <= 0) tapIterator.remove()
+            if (animate) {
+                tap.radius += 5f
+                tap.alpha -= 10
+                if (tap.alpha <= 0) tapIterator.remove()
+            } else {
+                tapIterator.remove()
+            }
         }
 
         // Draw Trails
@@ -66,11 +72,16 @@ class ExecutionVisualizerView @JvmOverloads constructor(
             trailPaint.alpha = trail.alpha
             canvas.drawPath(trail.path, trailPaint)
             
-            trail.alpha -= 5
-            if (trail.alpha <= 0) trailIterator.remove()
+            if (animate) {
+                trail.alpha -= 5
+                if (trail.alpha <= 0) trailIterator.remove()
+            } else {
+                trailIterator.remove()
+            }
         }
 
-        if (taps.isNotEmpty() || trails.isNotEmpty()) {
+        // Reduced motion: draw the trace once instead of looping frames.
+        if (animate && (taps.isNotEmpty() || trails.isNotEmpty())) {
             postInvalidateOnAnimation()
         }
     }

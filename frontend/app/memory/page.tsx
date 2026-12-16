@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { Brain, Search, Clock, Star, Database, RefreshCw, Trash2 } from "lucide-react";
+import { Brain, Search, Clock, Star, Database, RefreshCw, Trash2, Loader } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface MemoryEntry {
@@ -57,7 +56,7 @@ export default function MemoryPage() {
       })
       .catch((err) => {
         if (cancelled) return;
-        console.error("Failed to fetch memories:", err);
+        if (err?.name !== "AbortError") console.error("Failed to fetch memories:", err);
         setMemories([]);
       })
       .finally(() => {
@@ -75,58 +74,62 @@ export default function MemoryPage() {
     return matchesCategory;
   });
 
-  const categoryColors: Record<string, string> = {
-    conversation: "bg-[#F86607]/20 text-[#F86607]",
-    action: "bg-[#7DAA7D]/20 text-[#7DAA7D]",
-    preference: "bg-[#FF8425]/20 text-[#FF8425]",
-    task: "bg-[#D4A050]/20 text-[#D4A050]",
-    meeting: "bg-[#CC7A7A]/20 text-[#CC7A7A]",
-  };
-
   return (
-    <div className="min-h-screen bg-background p-6 pb-24">
-      <div className="max-w-4xl mx-auto">
-        <div className="flex items-center justify-between mb-8">
+    <div className="min-h-screen bg-paper p-4 pb-28 sm:p-6">
+      <div className="mx-auto max-w-4xl">
+        <div className="mb-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-              <Brain className="w-5 h-5 text-primary" />
+            <div className="grid h-10 w-10 place-items-center rounded-[7px] border border-line bg-raised">
+              <Brain className="h-5 w-5 text-ink" aria-hidden="true" />
             </div>
             <div>
-              <h1 className="text-xl font-semibold text-foreground">Memory Explorer</h1>
-              <p className="text-sm text-muted-foreground">Browse Jarvis&apos;s persistent memory</p>
+              <h1 className="text-xl font-semibold text-ink">Memory Explorer</h1>
+              <p className="text-sm text-sub">Browse Jarvis&apos;s persistent memory</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={() => { setLoading(true); setReloadKey((n) => n + 1); }} className="p-2 rounded-xl hover:bg-muted transition-colors" title="Refresh">
-              <RefreshCw className="w-4 h-4 text-muted-foreground" />
+            <button
+              onClick={() => { setLoading(true); setReloadKey((n) => n + 1); }}
+              aria-label="Refresh memories"
+              title="Refresh"
+              className="grid h-12 w-12 place-items-center rounded-[7px] border border-line bg-raised text-sub transition-colors hover:bg-card hover:text-ink"
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
             </button>
-            <button onClick={() => { setLoading(true); setMemories([]); setSearchQuery(""); setReloadKey((n) => n + 1); }} className="p-2 rounded-xl hover:bg-muted transition-colors" title="Clear">
-              <Trash2 className="w-4 h-4 text-muted-foreground" />
+            <button
+              onClick={() => { setLoading(true); setMemories([]); setSearchQuery(""); setReloadKey((n) => n + 1); }}
+              aria-label="Clear search and reload memories"
+              title="Clear and reload"
+              className="grid h-12 w-12 place-items-center rounded-[7px] border border-line bg-raised text-sub transition-colors hover:bg-card hover:text-ink"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </div>
 
         <div className="relative mb-6">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+          <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-hint" aria-hidden="true" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => { setLoading(true); setSearchQuery(e.target.value); }}
-            placeholder="Search all memories..."
-            className="w-full pl-12 pr-4 py-3 bg-card rounded-2xl border border-border outline-none focus:border-primary focus:bg-card transition-all text-sm text-foreground placeholder:text-muted-foreground/60"
+            placeholder="Search all memories…"
+            aria-label="Search all memories"
+            className="min-h-12 w-full rounded-[10px] border border-line bg-raised pl-11 pr-4 text-sm text-ink placeholder:text-hint"
           />
         </div>
 
-        <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-2">
+        <div className="no-scrollbar mb-6 flex items-center gap-2 overflow-x-auto pb-1">
           {categories.map((cat) => (
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
+              aria-pressed={selectedCategory === cat}
               className={cn(
-                "px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap",
+                "min-h-10 whitespace-nowrap rounded-[7px] border px-3 text-xs font-medium transition-colors",
                 selectedCategory === cat
-                  ? "bg-foreground text-background"
-                  : "bg-muted text-muted-foreground hover:bg-muted/80"
+                  ? "border-ink bg-ink text-paper"
+                  : "border-line bg-raised text-sub hover:bg-card hover:text-ink"
               )}
             >
               {cat === "all" ? "All Categories" : cat.charAt(0).toUpperCase() + cat.slice(1)}
@@ -135,60 +138,61 @@ export default function MemoryPage() {
         </div>
 
         <div className="space-y-3">
-          {filtered.map((memory, idx) => (
-            <motion.div
+          {filtered.map((memory) => (
+            <div
               key={memory.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: idx * 0.03 }}
-              className="p-4 rounded-2xl bg-card border border-border hover:border-[#FF8425]/30 hover:shadow-sm transition-all cursor-pointer"
+              className="rounded-[10px] border border-line bg-raised p-4"
             >
               <div className="flex items-start gap-4">
-                <div className={cn(
-                  "w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0",
-                  categoryColors[memory.category] || "bg-muted text-muted-foreground"
-                )}>
-                  <Brain className="w-5 h-5" />
+                <div className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-[7px] border border-line bg-card text-sub">
+                  <Brain className="h-5 w-5" aria-hidden="true" />
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm text-foreground">{memory.text}</p>
-                  <div className="flex items-center gap-3 mt-2">
-                    <div className="flex items-center gap-1">
-                      <Clock className="w-3 h-3 text-muted-foreground" />
-                      <span className="text-[10px] text-muted-foreground">{memory.timestamp}</span>
-                    </div>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm leading-relaxed text-ink">{memory.text}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] text-hint">
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3 w-3" aria-hidden="true" />
+                      {memory.timestamp}
+                    </span>
+                    <span className="rounded-[4px] border border-line bg-card px-1.5 py-0.5">
                       {memory.module}
                     </span>
-                    <div className="flex items-center gap-0.5">
+                    <span>{memory.category}</span>
+                    <span
+                      className="inline-flex items-center gap-0.5"
+                      role="img"
+                      aria-label={`Importance ${Math.round(memory.importance * 5)} of 5`}
+                    >
                       {Array.from({ length: 5 }).map((_, i) => (
                         <Star
                           key={i}
                           className={cn(
-                            "w-2.5 h-2.5",
+                            "h-2.5 w-2.5",
                             i < Math.round(memory.importance * 5)
-                              ? "fill-[#D4A050] text-[#D4A050]"
-                              : "text-border"
+                              ? "fill-ink text-ink"
+                              : "text-line"
                           )}
+                          aria-hidden="true"
                         />
                       ))}
-                    </div>
+                    </span>
                   </div>
                 </div>
               </div>
-            </motion.div>
+            </div>
           ))}
 
           {loading && (
-            <div className="text-center py-12">
-              <RefreshCw className="w-12 h-12 text-muted-foreground/20 mx-auto mb-4 animate-spin" />
-              <p className="text-muted-foreground text-sm">Loading memories...</p>
+            <div className="rounded-[10px] border border-line bg-raised px-4 py-10 text-center">
+              <Loader className="mx-auto mb-3 h-5 w-5 text-hint" aria-hidden="true" />
+              <p className="text-sm text-sub">Loading memories…</p>
             </div>
           )}
           {!loading && filtered.length === 0 && (
-            <div className="text-center py-12">
-              <Database className="w-12 h-12 text-muted-foreground/20 mx-auto mb-4" />
-              <p className="text-muted-foreground text-sm">No memories found</p>
+            <div className="rounded-[10px] border border-line bg-raised px-4 py-10 text-center">
+              <Database className="mx-auto mb-3 h-7 w-7 text-hint" aria-hidden="true" />
+              <h2 className="font-serif text-lg text-ink">No memories found</h2>
+              <p className="mt-1 text-sm text-sub">Try a different search or category.</p>
             </div>
           )}
         </div>

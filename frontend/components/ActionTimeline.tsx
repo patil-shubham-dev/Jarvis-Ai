@@ -1,7 +1,6 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
-import { CheckCircle, Circle, Loader, XCircle, ArrowRight, Clock } from "lucide-react";
+import { CheckCircle, Circle, Loader, XCircle, ListChecks, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface TimelineStep {
@@ -16,85 +15,68 @@ interface ActionTimelineProps {
   visible: boolean;
 }
 
-const statusIcons: Record<string, React.ComponentType<{ className?: string }>> = {
-  pending: Circle,
-  running: Loader,
-  success: CheckCircle,
-  failed: XCircle,
-};
-
-const statusColors: Record<string, string> = {
-  pending: "text-muted-foreground/40",
-  running: "text-primary",
-  success: "text-success",
-  failed: "text-destructive",
+const statusMeta: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string; word: string }> = {
+  pending: { icon: Circle, color: "text-hint", word: "Pending" },
+  running: { icon: Loader, color: "text-accent", word: "Running" },
+  success: { icon: CheckCircle, color: "text-good", word: "Done" },
+  failed: { icon: XCircle, color: "text-bad", word: "Failed" },
 };
 
 export function ActionTimeline({ steps, visible }: ActionTimelineProps) {
   if (!visible || steps.length === 0) return null;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 20 }}
-      className="fixed right-4 top-20 w-72 z-50 max-sm:hidden"
-    >
-      <div className="bg-card/95 backdrop-blur-lg border border-border rounded-2xl shadow-2xl overflow-hidden" aria-live="polite">
-        <div className="p-4 border-b border-border">
+    <div className="fixed right-4 top-20 z-50 w-72 max-sm:hidden">
+      <div
+        className="overflow-hidden rounded-[12px] border border-line bg-raised shadow-[0_4px_18px_rgba(32,29,24,0.10)]"
+        aria-live="polite"
+      >
+        <div className="flex items-center justify-between border-b border-line px-4 py-3">
           <div className="flex items-center gap-2">
-            <ArrowRight className="w-4 h-4 text-primary" />
-            <span className="text-sm font-semibold text-foreground">Action Timeline</span>
+            <ListChecks className="h-4 w-4 text-sub" aria-hidden="true" />
+            <span className="text-sm font-semibold text-ink">Action Timeline</span>
           </div>
+          <span className="font-mono text-[10px] text-hint">{steps.length} steps</span>
         </div>
 
-        <div className="p-3 space-y-1 max-h-96 overflow-y-auto">
-          <AnimatePresence>
-            {steps.map((step, idx) => {
-              const Icon = statusIcons[step.status] || Circle;
-              const statusColor = statusColors[step.status] || "text-muted-foreground/40";
-              const isLast = idx === steps.length - 1;
+        <div className="custom-scrollbar max-h-96 space-y-0.5 overflow-y-auto p-2">
+          {steps.map((step, idx) => {
+            const meta = statusMeta[step.status] || statusMeta.pending;
+            const Icon = meta.icon;
+            const isLast = idx === steps.length - 1;
 
-              return (
-                <motion.div
-                  key={step.id}
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: idx * 0.1 }}
-                  className="relative flex items-start gap-3 p-2 rounded-xl hover:bg-muted transition-colors"
-                >
-                  {!isLast && (
-                    <div className="absolute left-[15px] top-8 bottom-0 w-px bg-border" />
-                  )}
+            return (
+              <div key={step.id} className="relative flex items-start gap-3 rounded-[7px] p-2">
+                {!isLast && (
+                  <div className="absolute left-[22px] top-9 bottom-0 w-px bg-line" aria-hidden="true" />
+                )}
 
-                  <div className={cn(
-                    "w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 bg-muted",
-                    step.status === "running" && "bg-primary/10",
-                    step.status === "success" && "bg-success/10",
-                    step.status === "failed" && "bg-destructive/10",
-                  )}>
-                    <Icon className={cn(
-                      "w-4 h-4",
-                      statusColor,
-                      step.status === "running" && "animate-spin"
-                    )} />
-                  </div>
+                <div className="grid h-7 w-7 flex-shrink-0 place-items-center rounded-full border border-line bg-surface">
+                  <Icon
+                    className={cn("h-3.5 w-3.5", meta.color, step.status === "running" && "animate-spin")}
+                    aria-hidden="true"
+                  />
+                </div>
 
-                  <div className="flex-1 min-w-0 pt-1">
-                    <p className="text-sm text-foreground truncate" title={step.description}>{step.description}</p>
+                <div className="min-w-0 flex-1 pt-0.5">
+                  <p className="truncate text-[13px] leading-snug text-ink" title={step.description}>
+                    {step.description}
+                  </p>
+                  <div className="mt-1 flex items-center gap-2 font-mono text-[10px] text-hint">
+                    <span>{meta.word}</span>
                     {step.timestamp && (
-                      <div className="flex items-center gap-1 mt-0.5">
-                        <Clock className="w-3 h-3 text-muted-foreground" />
-                        <span className="text-[10px] text-muted-foreground">{step.timestamp}</span>
-                      </div>
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="h-3 w-3" aria-hidden="true" />
+                        {step.timestamp}
+                      </span>
                     )}
                   </div>
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

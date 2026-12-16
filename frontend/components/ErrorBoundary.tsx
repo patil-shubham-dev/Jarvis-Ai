@@ -25,20 +25,20 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-background flex items-center justify-center p-6">
-          <div className="max-w-sm text-center">
-            <div className="w-16 h-16 rounded-2xl bg-destructive/10 flex items-center justify-center mx-auto mb-4">
-              <AlertTriangle className="w-8 h-8 text-destructive" />
+        <div className="flex min-h-screen items-center justify-center bg-paper p-6">
+          <div className="w-full max-w-sm rounded-[10px] border border-line bg-raised p-6 text-center">
+            <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-[7px] border border-bad/40 bg-paper">
+              <AlertTriangle className="h-5 w-5 text-bad" aria-hidden="true" />
             </div>
-            <h2 className="text-lg font-semibold text-foreground mb-2">Something went wrong</h2>
-            <p className="text-sm text-muted-foreground mb-6">
+            <h2 className="mb-2 font-serif text-xl text-ink">Something went wrong</h2>
+            <p className="mb-6 text-sm leading-relaxed text-sub">
               {this.state.error?.message || "An unexpected error occurred"}
             </p>
             <button
               onClick={() => { this.setState({ hasError: false, error: null }); window.location.reload(); }}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-xl text-sm font-medium hover:opacity-90 transition-all"
+              className="inline-flex min-h-12 items-center gap-2 rounded-[7px] bg-ink px-4 text-sm font-medium text-paper transition-opacity hover:opacity-90"
             >
-              <RefreshCw className="w-4 h-4" />
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
               Reload
             </button>
           </div>

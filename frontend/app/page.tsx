@@ -10,10 +10,9 @@ import { AgentThoughtView } from "@/components/AgentThoughtView";
 import { ToolCallView } from "@/components/ToolCallView";
 import { useWS } from "@/hooks/WebSocketContext";
 import type { WSMessage } from "@/hooks/useWebSocket";
-import { motion, AnimatePresence } from "framer-motion";
 import {
-  Send, Mic, Settings, MessageSquare, Zap,
-  Trash2, ChevronDown, Wifi, WifiOff, Clock,
+  Send, Mic, Settings, MessageSquare,
+  Trash2, ChevronDown, WifiOff, Clock,
   Loader,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -47,6 +46,8 @@ interface StreamMetrics {
   tokenCount: number;
   elapsedSeconds: number;
 }
+
+const SUGGESTIONS = ["Hello!", "What can you do?", "Search the web", "Set a reminder"];
 
 let msgCounter = 0;
 function nextId() { return `msg_${++msgCounter}_${Date.now()}`; }
@@ -302,15 +303,23 @@ export default function Home() {
     }
   };
 
+  const clearConversation = () => {
+    setDisplayMessages([]);
+    clearMessages();
+  };
+
   // Compute streaming progress for UI
   const streamingProgress = streamMetrics.tokenCount > 0
     ? Math.min(streamMetrics.tokenCount / 200, 1)
     : 0;
 
+  const sendEnabled = Boolean(input.trim()) && isConnected && state !== "thinking";
+  const isActive = state !== "idle";
+
   return (
-    <main className="relative flex flex-col items-center justify-center min-h-dvh bg-background overflow-hidden font-sans text-foreground safe-area">
+    <main className="relative flex min-h-dvh flex-col bg-paper font-sans text-ink safe-area">
       <EdgeGlow
-        active={state !== "idle"}
+        active={isActive}
         type={state === "thinking" ? "thinking" : state === "speaking" ? "executing" : state === "listening" ? "listening" : "idle"}
       />
 
@@ -319,202 +328,191 @@ export default function Home() {
       <AgentThoughtView thoughts={agentThoughts} visible={agentThoughts.length > 0} />
       <ToolCallView calls={toolCalls} visible={toolCalls.length > 0} />
 
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(196,149,106,0.04),transparent_70%)] pointer-events-none" />
-
       {/* Reconnection banner */}
-      <AnimatePresence>
-        {showReconnecting && !isConnected && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            className="absolute top-0 left-0 right-0 z-50 flex items-center justify-center gap-2 px-4 py-2 bg-destructive/10 border-b border-destructive/20"
-          >
-            <Loader className="w-3.5 h-3.5 text-destructive animate-spin" />
-            <span className="text-[11px] font-medium text-destructive">
-              Connection lost — reconnecting{""}
-              {[0, 1, 2].map((i) => (
-                <motion.span
-                  key={i}
-                  className="inline-block"
-                  animate={{ opacity: [0, 1, 0] }}
-                  transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.3 }}
-                >
-                  .
-                </motion.span>
-              ))}
-            </span>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <header className="absolute top-0 w-full p-4 sm:p-6 flex justify-between items-center z-20">
-        <div className="flex items-center gap-2.5">
-          <div className={cn(
-            "w-2.5 h-2.5 rounded-full transition-all duration-500",
-            isConnected ? "bg-success shadow-[0_0_8px_rgba(125,170,125,0.5)]" : "bg-destructive"
-          )} />
-          <span className="text-xs sm:text-sm font-medium tracking-widest text-muted-foreground uppercase">
-            {isConnected ? "Jarvis OS" : "Disconnected"}
+      {showReconnecting && !isConnected && (
+        <div
+          role="status"
+          className="absolute top-0 left-0 right-0 z-50 flex items-center justify-center gap-2 border-b border-bad/30 bg-raised px-4 py-2"
+        >
+          <Loader className="h-3.5 w-3.5 text-bad" aria-hidden="true" />
+          <span className="text-xs font-medium text-bad">
+            Connection lost — reconnecting…
           </span>
-          {isConnected && (
-            <span className="text-[10px] text-muted-foreground/50 hidden sm:inline">v4.1</span>
-          )}
-          {/* Connection icons */}
-          {isConnected ? (
-            <Wifi className="w-3 h-3 text-success/60 hidden sm:block" />
-          ) : (
-            <WifiOff className="w-3 h-3 text-destructive/60 hidden sm:block" />
-          )}
+        </div>
+      )}
+
+      <header className="relative z-20 flex w-full items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="flex items-center gap-3">
+          <div
+            aria-hidden="true"
+            className="grid h-10 w-10 place-items-center rounded-full border border-line bg-raised font-serif text-base text-ink"
+          >
+            J
+          </div>
+          <div>
+            <div className="flex items-baseline gap-2">
+              <span className="text-sm font-semibold text-ink">Jarvis</span>
+              <span className="font-mono text-[10px] text-hint">v4.1</span>
+            </div>
+            <div className="flex items-center gap-1.5 font-mono text-[10px] text-sub">
+              {isConnected ? (
+                isActive ? (
+                  <span className="live-dot" aria-hidden="true" />
+                ) : (
+                  <span className="h-[7px] w-[7px] rounded-full bg-accent" aria-hidden="true" />
+                )
+              ) : (
+                <span className="h-[7px] w-[7px] rounded-full bg-bad" aria-hidden="true" />
+              )}
+              {isConnected ? "Connected" : showReconnecting ? "Reconnecting" : "Offline"}
+            </div>
+          </div>
         </div>
         <div className="flex items-center gap-2">
-          {/* Pending messages indicator */}
           {pendingCount > 0 && (
-            <motion.div
-              initial={{ scale: 0.8 }}
-              animate={{ scale: 1 }}
-              className="flex items-center gap-1 px-2 py-1 rounded-full bg-warning/10 border border-warning/20"
-            >
-              <Clock className="w-3 h-3 text-warning" />
-              <span className="text-[10px] font-medium text-warning">{pendingCount}</span>
-            </motion.div>
+            <span className="inline-flex min-h-9 items-center gap-1.5 rounded-[7px] border border-line bg-raised px-2.5 font-mono text-[10px] text-warn">
+              <Clock className="h-3 w-3" aria-hidden="true" />
+              {pendingCount} pending
+            </span>
           )}
           {displayMessages.length > 0 && (
             <button
-              onClick={() => { setDisplayMessages([]); clearMessages(); }}
-              className="p-2 rounded-full bg-card/80 backdrop-blur-md border border-border text-muted-foreground hover:text-foreground transition-all"
+              onClick={clearConversation}
+              aria-label="Clear chat"
               title="Clear chat"
+              className="grid h-12 w-12 place-items-center rounded-[7px] border border-line bg-raised text-sub transition-colors hover:bg-card hover:text-ink"
             >
-              <Trash2 className="w-4 h-4" />
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
           <button
             onClick={() => router.push("/settings")}
-            className="p-2 rounded-full bg-card/80 backdrop-blur-md border border-border text-muted-foreground hover:text-foreground transition-all"
+            aria-label="Open settings"
+            title="Settings"
+            className="grid h-12 w-12 place-items-center rounded-[7px] border border-line bg-raised text-sub transition-colors hover:bg-card hover:text-ink"
           >
-            <Settings className="w-4 h-4" />
+            <Settings className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       </header>
 
-      <div className={cn(
-        "transition-[transform,translate] duration-700 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
-        isChatOpen ? "scale-[0.6] sm:scale-75 -translate-y-24 sm:-translate-y-32" : "scale-100"
-      )}>
+      <section className="relative z-10 flex flex-1 flex-col items-center justify-center px-4 pb-4 pt-2 text-center">
         <Orb state={state} />
-      </div>
 
-      <div className="absolute top-[60%] text-center">
-        <p className="text-[10px] sm:text-xs tracking-[0.3em] uppercase text-primary font-medium opacity-60">
-          {state === "idle" && (isConnected ? "System Ready" : "Awaiting Connection")}
-          {state === "thinking" && "Processing..."}
-          {state === "listening" && "Listening..."}
-          {state === "speaking" && streamMetrics.tokenCount > 0
-            ? `${streamMetrics.tokenCount} tokens · ${streamMetrics.elapsedSeconds}s`
-            : "Jarvis Speaking"}
-        </p>
-      </div>
+        <div className="mt-6 max-w-md">
+          <h1 className="font-serif text-[26px] leading-tight text-ink sm:text-[30px]">
+            {state === "idle" && (isConnected ? "What should we get done?" : "Waiting for the server")}
+            {state === "thinking" && "Working on it…"}
+            {state === "listening" && "Listening"}
+            {state === "speaking" && "Jarvis is answering"}
+          </h1>
+          <p className="mt-2 font-mono text-[11px] leading-relaxed text-hint">
+            {state === "idle" && (isConnected ? "Ask anything or start a task." : "Start the backend to connect.")}
+            {state === "thinking" && "Planning the next step."}
+            {state === "listening" && "Speak when ready."}
+            {state === "speaking" &&
+              (streamMetrics.tokenCount > 0
+                ? `${streamMetrics.tokenCount} tokens · ${streamMetrics.elapsedSeconds}s`
+                : "Composing the response.")}
+          </p>
+        </div>
 
-      {!isChatOpen && (
-        <div className="absolute bottom-0 w-full transition-all duration-500 z-30">
-          <div className="p-4 sm:p-8 pb-8 sm:pb-12 flex justify-center gap-3 sm:gap-4 items-center bg-gradient-to-t from-background/90 to-transparent">
+        {!isChatOpen && (
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <button
               onClick={() => setIsChatOpen(true)}
-              className="p-3 sm:p-4 rounded-full bg-card/90 backdrop-blur-md border border-border text-muted-foreground hover:text-foreground transition-all shadow-lg hover:shadow-xl"
+              className="inline-flex min-h-12 items-center gap-2 rounded-[7px] border border-line bg-raised px-5 text-sm font-medium text-ink transition-colors hover:bg-card"
             >
-              <MessageSquare className="w-5 h-5 sm:w-6 sm:h-6" />
+              <MessageSquare className="h-4 w-4" aria-hidden="true" />
+              Open chat
             </button>
 
             <button
               onClick={() => setState(state === "listening" ? "idle" : "listening")}
-              className={cn(
-                "p-5 sm:p-6 rounded-full shadow-xl transition-all",
-                state === "listening" ? "bg-destructive scale-110" : "bg-primary hover:bg-[#DA4800]"
-              )}
+              aria-pressed={state === "listening"}
+              className="inline-flex min-h-12 items-center gap-2 rounded-[7px] bg-ink px-5 text-sm font-medium text-paper transition-opacity hover:opacity-90"
             >
-              <Mic className="w-6 h-6 sm:w-8 sm:h-8 text-primary-foreground" />
+              <Mic className="h-4 w-4" aria-hidden="true" />
+              {state === "listening" ? "Stop listening" : "Talk to Jarvis"}
             </button>
           </div>
-        </div>
-      )}
+        )}
+      </section>
 
-      <AnimatePresence>
-        {isChatOpen && (
-          <motion.div
-            initial={{ y: "100%" }}
-            animate={{ y: 0 }}
-            exit={{ y: "100%" }}
-            transition={{ type: "spring", damping: 28, stiffness: 200 }}
-            className="absolute inset-0 z-40 bg-background flex flex-col"
-          >
-            <div className="px-3 py-2.5 sm:px-4 sm:py-3 border-b border-border flex justify-between items-center">
-              <div className="flex items-center gap-2">
-                <button onClick={() => setIsChatOpen(false)} className="p-1.5 rounded-lg hover:bg-muted transition-colors">
-                  <ChevronDown className="w-5 h-5 text-muted-foreground" />
-                </button>
-                <div className={cn(
-                  "w-2 h-2 rounded-full transition-colors",
-                  isConnected ? "bg-success" : "bg-destructive"
-                )} />
-                <span className="text-[10px] font-semibold text-primary uppercase tracking-widest">Jarvis AI</span>
-              </div>
-              <div className="flex items-center gap-2">
-                {/* Token count during streaming */}
-                {state === "speaking" && streamMetrics.tokenCount > 0 && (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-primary/5"
-                  >
-                    <Zap className="w-3 h-3 text-primary" />
-                    <span className="text-[10px] font-mono text-primary/70">
-                      {streamMetrics.tokenCount}
-                    </span>
-                  </motion.div>
-                )}
-                <button onClick={() => { setDisplayMessages([]); clearMessages(); }} className="p-1.5 rounded-lg hover:bg-muted transition-colors">
-                  <Trash2 className="w-4 h-4 text-muted-foreground" />
-                </button>
+      {isChatOpen && (
+        <section
+          aria-label="Conversation"
+          className="fixed inset-0 z-40 flex flex-col bg-paper font-sans text-ink"
+        >
+          <div className="flex items-center justify-between gap-3 border-b border-line px-3 py-2 sm:px-6">
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setIsChatOpen(false)}
+                aria-label="Close conversation"
+                title="Close conversation"
+                className="grid h-12 w-12 place-items-center rounded-[7px] text-sub transition-colors hover:bg-card hover:text-ink"
+              >
+                <ChevronDown className="h-5 w-5" aria-hidden="true" />
+              </button>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm font-semibold text-ink">Conversation</h2>
+                  {isConnected ? (
+                    <span className="h-[7px] w-[7px] rounded-full bg-accent" aria-hidden="true" />
+                  ) : (
+                    <span className="h-[7px] w-[7px] rounded-full bg-bad" aria-hidden="true" />
+                  )}
+                </div>
+                <p className="font-mono text-[10px] text-hint">
+                  {isConnected ? "Connected" : showReconnecting ? "Reconnecting" : "Offline"}
+                </p>
               </div>
             </div>
-
-            {/* Streaming progress bar */}
-            <AnimatePresence>
-              {state === "speaking" && streamingProgress > 0 && (
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="h-0.5 bg-muted overflow-hidden"
-                >
-                  <motion.div
-                    className="h-full bg-gradient-to-r from-primary via-accent to-primary"
-                    animate={{
-                      width: [`${streamingProgress * 100}%`, `${Math.min(streamingProgress * 100 + 5, 100)}%`],
-                    }}
-                    transition={{ duration: 0.5 }}
-                    style={{ width: `${Math.min(streamingProgress * 100, 100)}%` }}
-                  />
-                </motion.div>
+            <div className="flex items-center gap-2">
+              {state === "speaking" && streamMetrics.tokenCount > 0 && (
+                <span className="hidden items-center gap-1.5 font-mono text-[10px] text-hint sm:inline-flex">
+                  <span className="live-dot" aria-hidden="true" />
+                  {streamMetrics.tokenCount} tokens
+                </span>
               )}
-            </AnimatePresence>
+              <button
+                onClick={clearConversation}
+                aria-label="Clear conversation"
+                title="Clear conversation"
+                className="grid h-12 w-12 place-items-center rounded-[7px] text-sub transition-colors hover:bg-card hover:text-ink"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
 
-            <div
-              ref={scrollRef}
-              onScroll={handleScroll}
-              className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 sm:py-6 space-y-3 sm:space-y-4 custom-scrollbar"
-            >
+          {state === "speaking" && streamingProgress > 0 && (
+            <div className="h-0.5 w-full bg-card" aria-hidden="true">
+              <div
+                className="h-full bg-accent transition-[width] duration-300"
+                style={{ width: `${Math.min(streamingProgress * 100, 100)}%` }}
+              />
+            </div>
+          )}
+
+          <div
+            ref={scrollRef}
+            onScroll={handleScroll}
+            className="custom-scrollbar flex-1 overflow-y-auto px-4 py-5 sm:px-6"
+          >
+            <div className="mx-auto flex max-w-3xl flex-col gap-4">
               {displayMessages.length === 0 && (
-                <div className="h-full flex flex-col items-center justify-center opacity-30 text-center px-8">
-                  <Zap className="w-10 h-10 sm:w-12 sm:h-12 mb-3 sm:mb-4 text-muted-foreground" />
-                  <p className="text-sm text-muted-foreground">Start a conversation with Jarvis</p>
-                  <p className="text-[11px] text-muted-foreground/60 mt-1.5">Ask me anything or give me a task</p>
-                  <div className="mt-6 flex flex-wrap gap-2 justify-center">
-                    {["Hello!", "What can you do?", "Search the web", "Set a reminder"].map((s) => (
+                <div className="flex min-h-[50vh] flex-col items-center justify-center px-4 text-center">
+                  <h3 className="font-serif text-2xl text-ink">Start with a question or a task.</h3>
+                  <p className="mt-2 max-w-sm text-sm leading-relaxed text-sub">
+                    Jarvis can search, plan steps, and use tools. You approve anything sensitive.
+                  </p>
+                  <div className="mt-6 flex flex-wrap justify-center gap-2">
+                    {SUGGESTIONS.map((s) => (
                       <button
                         key={s}
                         onClick={() => { setInput(s); inputRef.current?.focus(); }}
-                        className="px-3 py-1.5 text-[11px] bg-muted rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                        className="min-h-10 rounded-[7px] border border-line bg-raised px-3 text-xs font-medium text-sub transition-colors hover:bg-card hover:text-ink"
                       >
                         {s}
                       </button>
@@ -522,105 +520,106 @@ export default function Home() {
                   </div>
                 </div>
               )}
-              <AnimatePresence>
-                {displayMessages.map((msg) => (
-                  <StreamMessage
-                    key={msg.id}
-                    content={msg.content}
-                    role={msg.role}
-                    timestamp={msg.timestamp}
-                    isStreaming={msg.isStreaming}
-                    error={msg.error}
-                    onRetry={msg.error ? handleRetry : undefined}
-                    onDismiss={msg.error ? () => handleDismissError(msg.id) : undefined}
-                    streamElapsed={msg.isStreaming ? streamMetrics.elapsedSeconds : undefined}
-                  />
-                ))}
-              </AnimatePresence>
+
+              {displayMessages.map((msg) => (
+                <StreamMessage
+                  key={msg.id}
+                  content={msg.content}
+                  role={msg.role}
+                  timestamp={msg.timestamp}
+                  isStreaming={msg.isStreaming}
+                  error={msg.error}
+                  onRetry={msg.error ? handleRetry : undefined}
+                  onDismiss={msg.error ? () => handleDismissError(msg.id) : undefined}
+                  streamElapsed={msg.isStreaming ? streamMetrics.elapsedSeconds : undefined}
+                />
+              ))}
             </div>
+          </div>
 
-            <AnimatePresence>
-              {showScrollBtn && (
-                <motion.button
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 10 }}
-                  onClick={() => scrollToBottom(true)}
-                  className="absolute bottom-24 right-6 p-2 bg-card/90 backdrop-blur-md border border-border rounded-full shadow-lg text-muted-foreground hover:text-foreground z-10"
-                >
-                  <ChevronDown className="w-4 h-4" />
-                </motion.button>
-              )}
-            </AnimatePresence>
+          {showScrollBtn && (
+            <button
+              onClick={() => scrollToBottom(true)}
+              aria-label="Scroll to latest message"
+              className="absolute bottom-32 right-4 z-10 grid h-11 w-11 place-items-center rounded-full border border-line bg-raised text-sub shadow-[0_2px_10px_rgba(32,29,24,0.10)] transition-colors hover:text-ink sm:right-6"
+            >
+              <ChevronDown className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
 
-            <div className="px-3 sm:px-6 py-3 sm:py-4 bg-gradient-to-t from-background via-background to-transparent">
-              <div className="bg-card border border-border rounded-2xl sm:rounded-3xl p-1.5 sm:p-2 flex items-center gap-1.5 sm:gap-2 shadow-sm focus-within:border-primary/50 transition-colors">
+          <div className="border-t border-line bg-paper px-4 py-3 sm:px-6 sm:py-4">
+            <div className="mx-auto max-w-3xl">
+              <div className="flex items-end gap-1.5 rounded-[10px] border border-line bg-raised p-1.5">
                 <input
                   ref={inputRef}
                   type="text"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={handleKeyDown}
+                  aria-label="Message Jarvis"
                   placeholder={
                     !isConnected
-                      ? "Reconnecting..."
+                      ? "Reconnecting…"
                       : state === "thinking"
-                      ? "Waiting for response..."
-                      : "Ask Jarvis anything..."
+                      ? "Waiting for response…"
+                      : "Ask Jarvis anything…"
                   }
                   disabled={!isConnected || state === "thinking"}
-                  className="flex-1 bg-transparent border-none outline-none text-sm px-3 sm:px-4 py-2 text-foreground placeholder:text-muted-foreground/50 disabled:opacity-40"
+                  className="min-h-12 flex-1 rounded-[7px] bg-transparent px-3 text-sm text-ink placeholder:text-hint disabled:opacity-60"
                 />
                 <button
                   onClick={() => setState(state === "listening" ? "idle" : "listening")}
+                  aria-label={state === "listening" ? "Stop listening" : "Start listening"}
+                  aria-pressed={state === "listening"}
                   className={cn(
-                    "p-2 rounded-xl transition-all flex-shrink-0",
-                    state === "listening" ? "bg-destructive/20 text-destructive" : "text-muted-foreground hover:text-foreground"
+                    "grid h-12 w-12 flex-shrink-0 place-items-center rounded-[7px] transition-colors",
+                    state === "listening"
+                      ? "bg-card text-ink"
+                      : "text-sub hover:bg-card hover:text-ink"
                   )}
                 >
-                  <Mic className="w-4 h-4" />
+                  <Mic className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <button
                   onClick={handleSend}
-                  disabled={!input.trim() || !isConnected || state === "thinking"}
+                  disabled={!sendEnabled}
+                  aria-label="Send message"
                   className={cn(
-                    "p-2.5 rounded-xl transition-all flex-shrink-0",
-                    input.trim() && isConnected && state !== "thinking"
-                      ? "bg-primary hover:bg-[#DA4800] text-white shadow-sm"
-                      : "bg-muted text-muted-foreground"
+                    "grid h-12 w-12 flex-shrink-0 place-items-center rounded-[7px] transition-colors",
+                    sendEnabled
+                      ? "bg-ink text-paper hover:opacity-90"
+                      : "bg-card text-hint"
                   )}
                 >
                   {state === "thinking" ? (
-                    <Loader className="w-4 h-4 animate-spin" />
+                    <Loader className="h-4 w-4" aria-hidden="true" />
                   ) : (
-                    <Send className="w-4 h-4" />
+                    <Send className="h-4 w-4" aria-hidden="true" />
                   )}
                 </button>
               </div>
-              {/* Input footer status */}
-              <div className="flex items-center justify-between mt-1.5 px-1">
-                <div className="flex items-center gap-1">
+              <div className="mt-2 flex items-center justify-between px-1 font-mono text-[10px] text-hint">
+                <span className="flex items-center gap-3">
                   {!isConnected && (
-                    <span className="text-[10px] text-destructive/60 flex items-center gap-1">
-                      <WifiOff className="w-3 h-3" />
+                    <span className="inline-flex items-center gap-1 text-bad">
+                      <WifiOff className="h-3 w-3" aria-hidden="true" />
                       Offline
                     </span>
                   )}
                   {pendingCount > 0 && (
-                    <span className="text-[10px] text-warning flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
+                    <span className="inline-flex items-center gap-1 text-warn">
+                      <Clock className="h-3 w-3" aria-hidden="true" />
                       {pendingCount} pending
                     </span>
                   )}
-                </div>
-                <span className="text-[10px] text-muted-foreground/40">
-                  Enter to send
+                  {isConnected && pendingCount === 0 && <span>Ready</span>}
                 </span>
+                <span>Enter to send</span>
               </div>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </section>
+      )}
     </main>
   );
 }

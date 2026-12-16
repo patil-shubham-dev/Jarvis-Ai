@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { ListChecks, CheckCircle, Circle, Loader, XCircle, ArrowRight, type LucideIcon } from "lucide-react";
+import {
+  ListChecks, CheckCircle, Circle, Loader, XCircle, ArrowRight,
+  Wrench, Brain, MessageSquare, type LucideIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useWS } from "@/hooks/WebSocketContext";
 import type { WSMessage } from "@/hooks/useWebSocket";
@@ -74,12 +76,12 @@ function wsToTimeline(messages: WSMessage[]): TimelineEntry[] {
   return result;
 }
 
-const typeConfig: Record<string, { icon: LucideIcon; color: string; bg: string }> = {
-  plan: { icon: ListChecks, color: "text-[#F86607]", bg: "bg-[#F86607]/10" },
-  step: { icon: ArrowRight, color: "text-primary", bg: "bg-primary/10" },
-  tool: { icon: Loader, color: "text-success", bg: "bg-success/10" },
-  thought: { icon: Circle, color: "text-[#D4A050]", bg: "bg-[#D4A050]/10" },
-  message: { icon: CheckCircle, color: "text-[#F86607]", bg: "bg-[#F86607]/10" },
+const typeIcons: Record<TimelineEntry["type"], LucideIcon> = {
+  plan: ListChecks,
+  step: ArrowRight,
+  tool: Wrench,
+  thought: Brain,
+  message: MessageSquare,
 };
 
 const statusIcons: Record<TimelineEntry["status"], LucideIcon> = {
@@ -89,11 +91,18 @@ const statusIcons: Record<TimelineEntry["status"], LucideIcon> = {
   failed: XCircle,
 };
 
-const statusColors: Record<string, string> = {
-  pending: "text-muted-foreground/40",
-  running: "text-primary",
-  success: "text-success",
-  failed: "text-destructive",
+const statusLabels: Record<TimelineEntry["status"], string> = {
+  pending: "Pending",
+  running: "Running",
+  success: "Done",
+  failed: "Failed",
+};
+
+const statusColors: Record<TimelineEntry["status"], string> = {
+  pending: "text-hint",
+  running: "text-accent",
+  success: "text-good",
+  failed: "text-bad",
 };
 
 export default function TimelinePage() {
@@ -107,90 +116,83 @@ export default function TimelinePage() {
     : allEntries.filter((e) => e.type === filterType);
 
   return (
-    <div className="min-h-screen bg-background p-6 pb-24">
-      <div className="max-w-3xl mx-auto">
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-success/10 flex items-center justify-center">
-              <ListChecks className="w-5 h-5 text-success" />
-            </div>
-            <div>
-              <h1 className="text-xl font-semibold text-foreground">Action Timeline</h1>
-              <p className="text-sm text-muted-foreground">Real-time agent execution trace</p>
-            </div>
+    <div className="min-h-screen bg-paper p-4 pb-28 sm:p-6">
+      <div className="mx-auto max-w-3xl">
+        <div className="mb-8 flex items-center gap-3">
+          <div className="grid h-10 w-10 place-items-center rounded-[7px] border border-line bg-raised">
+            <ListChecks className="h-5 w-5 text-ink" aria-hidden="true" />
+          </div>
+          <div>
+            <h1 className="text-xl font-semibold text-ink">Action Timeline</h1>
+            <p className="text-sm text-sub">Real-time agent execution trace</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-2">
+        <div className="no-scrollbar mb-6 flex items-center gap-2 overflow-x-auto pb-1">
           {["all", "plan", "step", "tool", "thought"].map((type) => (
             <button
               key={type}
               onClick={() => setFilterType(type)}
+              aria-pressed={filterType === type}
               className={cn(
-                "px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap flex items-center gap-1.5",
+                "min-h-10 whitespace-nowrap rounded-[7px] border px-3 text-xs font-medium transition-colors",
                 filterType === type
-                  ? "bg-foreground text-background"
-                  : "bg-muted text-muted-foreground hover:bg-muted/80"
+                  ? "border-ink bg-ink text-paper"
+                  : "border-line bg-raised text-sub hover:bg-card hover:text-ink"
               )}
             >
-              {type !== "all" && typeConfig[type as keyof typeof typeConfig] && (
-                <span className={cn("w-2 h-2 rounded-full", "bg-current opacity-50")} />
-              )}
               {type.charAt(0).toUpperCase() + type.slice(1)}
             </button>
           ))}
         </div>
 
-        <div className="relative">
-          <div className="absolute left-[23px] top-0 bottom-0 w-px bg-border" />
+        {filtered.length === 0 ? (
+          <div className="rounded-[10px] border border-line bg-raised px-4 py-10 text-center">
+            <ListChecks className="mx-auto mb-3 h-7 w-7 text-hint" aria-hidden="true" />
+            <h2 className="font-serif text-lg text-ink">No timeline entries yet</h2>
+            <p className="mt-1 text-sm text-sub">Steps appear here while Jarvis works on a task.</p>
+          </div>
+        ) : (
+          <div className="relative">
+            <div className="absolute bottom-0 left-5 top-0 w-px -translate-x-1/2 bg-line" aria-hidden="true" />
 
-          <AnimatePresence>
-            {filtered.map((entry, idx) => {
-              const Icon = statusIcons[entry.status];
-              const TypeIcon = typeConfig[entry.type]?.icon;
+            {filtered.map((entry) => {
+              const StatusIcon = statusIcons[entry.status];
+              const TypeIcon = typeIcons[entry.type];
 
               return (
-                <motion.div
-                  key={entry.id}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: idx * 0.05 }}
-                  className="relative flex items-start gap-4 pb-6 pl-0"
-                >
-                  <div className={cn(
-                    "relative z-10 w-[46px] h-[46px] rounded-xl flex items-center justify-center flex-shrink-0",
-                    typeConfig[entry.type]?.bg || "bg-muted"
-                  )}>
-                    {TypeIcon && <TypeIcon className={cn("w-5 h-5", typeConfig[entry.type]?.color)} />}
+                <div key={entry.id} className="relative flex items-start gap-4 pb-6">
+                  <div className="relative z-10 grid h-10 w-10 flex-shrink-0 place-items-center rounded-[7px] border border-line bg-raised">
+                    <TypeIcon className="h-4 w-4 text-sub" aria-hidden="true" />
                   </div>
 
-                  <div className="flex-1 min-w-0 pt-2">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-sm font-medium text-foreground">{entry.description}</span>
-                      <Icon className={cn("w-4 h-4 flex-shrink-0", statusColors[entry.status], entry.status === "running" && "animate-spin")} />
+                  <div className="min-w-0 flex-1 rounded-[10px] border border-line bg-raised px-4 py-3">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <p className="text-sm leading-relaxed text-ink">{entry.description}</p>
+                      <span className="inline-flex flex-shrink-0 items-center gap-1.5 font-mono text-[10px] text-sub">
+                        <StatusIcon
+                          className={cn("h-3.5 w-3.5", statusColors[entry.status], entry.status === "running" && "animate-spin")}
+                          aria-hidden="true"
+                        />
+                        {statusLabels[entry.status]}
+                      </span>
                     </div>
-                    <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
-                      <span>{entry.timestamp}</span>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-3 font-mono text-[10px] text-hint">
+                      {entry.timestamp && <span>{entry.timestamp}</span>}
                       {entry.agent && (
-                        <span className="px-1.5 py-0.5 rounded bg-muted">{entry.agent}</span>
+                        <span className="rounded-[4px] border border-line bg-card px-1.5 py-0.5">{entry.agent}</span>
                       )}
-                      {entry.duration_ms && (
+                      {entry.duration_ms !== undefined && (
                         <span>{(entry.duration_ms / 1000).toFixed(1)}s</span>
                       )}
+                      <span>{entry.type}</span>
                     </div>
                   </div>
-                </motion.div>
+                </div>
               );
             })}
-          </AnimatePresence>
-
-          {filtered.length === 0 && (
-            <div className="text-center py-12">
-              <ListChecks className="w-12 h-12 text-muted-foreground/20 mx-auto mb-4" />
-              <p className="text-muted-foreground text-sm">No timeline entries</p>
-            </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );
