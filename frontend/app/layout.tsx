@@ -1,14 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
 import { Navigation } from "@/components/Navigation";
 import { WebSocketProvider } from "@/hooks/WebSocketContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
-const inter = Inter({ subsets: ["latin"] });
-
 export const viewport: Viewport = {
-  themeColor: "#F86607",
+  themeColor: "#F5F1E8",
 };
 
 export const metadata: Metadata = {
@@ -54,12 +51,16 @@ export default function RootLayout({
           __html: `
             try {
               var t = localStorage.getItem("jarvis_settings");
-              if (t) { var s = JSON.parse(t); if (s.theme === "dark") { document.documentElement.classList.add("dark"); } }
+              var theme = "light";
+              if (t) { var s = JSON.parse(t); theme = s.theme || "light"; }
+              if (theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+                document.documentElement.classList.add("dark");
+              }
             } catch(e) {}
           `
         }} />
       </head>
-      <body className={`${inter.className} antialiased bg-background text-foreground`}>
+      <body className="antialiased bg-paper text-ink font-sans">
         <WebSocketProvider>
           <ErrorBoundary>
             {children}

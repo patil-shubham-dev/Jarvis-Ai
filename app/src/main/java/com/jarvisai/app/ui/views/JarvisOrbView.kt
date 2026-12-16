@@ -56,13 +56,19 @@ class JarvisOrbView @JvmOverloads constructor(
         }
 
         colorAnimator?.cancel()
-        colorAnimator = ValueAnimator.ofArgb(currentColor, targetColor).apply {
-            duration = 300
-            addUpdateListener {
-                currentColor = it.animatedValue as Int
-                invalidate()
+        colorAnimator = null
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            currentColor = targetColor
+            invalidate()
+        } else {
+            colorAnimator = ValueAnimator.ofArgb(currentColor, targetColor).apply {
+                duration = 300
+                addUpdateListener {
+                    currentColor = it.animatedValue as Int
+                    invalidate()
+                }
+                start()
             }
-            start()
         }
 
         syncMotion()

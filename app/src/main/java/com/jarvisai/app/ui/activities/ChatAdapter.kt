@@ -165,6 +165,13 @@ class ChatAdapter : ListAdapter<ChatMessage, RecyclerView.ViewHolder>(ChatMessag
                 "Jarvis is thinking..."
             )
 
+            // Reduced motion: show the settled label instead of looping dots.
+            if (!ValueAnimator.areAnimatorsEnabled()) {
+                textView.text = frames.last()
+                textView.alpha = 1f
+                return
+            }
+
             thinkingAnimator = ValueAnimator.ofInt(0, frames.lastIndex).apply {
                 duration = 1200L
                 repeatCount = ValueAnimator.INFINITE

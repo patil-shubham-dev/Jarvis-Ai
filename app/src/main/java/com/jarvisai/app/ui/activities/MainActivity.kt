@@ -8,6 +8,7 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.util.Log
 import android.speech.RecognizerIntent
+import android.animation.ValueAnimator
 import android.view.inputmethod.EditorInfo
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -222,7 +223,11 @@ class MainActivity : AppCompatActivity() {
     private fun toggleMemoryDashboard() {
         isDashboardVisible = !isDashboardVisible
         val targetY = if (isDashboardVisible) 0f else binding.cardMemoryDashboard.height.toFloat() + 100f
-        binding.cardMemoryDashboard.animate().translationY(targetY).setDuration(500).start()
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            binding.cardMemoryDashboard.animate().translationY(targetY).setDuration(500).start()
+        } else {
+            binding.cardMemoryDashboard.translationY = targetY
+        }
     }
 
     private fun captureAndAnalyzeScreen() {

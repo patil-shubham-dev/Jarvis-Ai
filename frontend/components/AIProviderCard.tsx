@@ -1,13 +1,11 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import {
-  Key, Eye, EyeOff, Search, ChevronDown, Sparkles,
+  Key, Eye, EyeOff, Search, ChevronDown,
   RefreshCw, CheckCircle, AlertCircle, Zap, XCircle,
-  Loader, Wifi, Server, Shield, ArrowRight,
-  Globe, Bot,
+  Loader, Server, Shield, ArrowRight, Globe, Bot, Wifi,
 } from "lucide-react";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -26,23 +24,20 @@ interface ProviderInfo { id: string; name: string; }
 
 type Step = "connect" | "key" | "ready";
 
-// ─── Provider Visual Identity ───────────────────────────────────
+// ─── Provider Identity (quiet monograms, no third-party branding assets) ───
 const PROVIDER_BRANDING: Record<string, {
-  icon: string;
-  ring: string;
-  badge: string;
+  mark: string;
   label: string;
-  gradient: string;
   description: string;
 }> = {
-  openai:    { icon: "⚡", ring: "ring-emerald-500/30", badge: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400", label: "OpenAI", gradient: "from-emerald-500/10 to-emerald-600/5", description: "GPT-4o, GPT-4, o1 models" },
-  anthropic: { icon: "🟣", ring: "ring-purple-500/30", badge: "bg-purple-500/10 text-purple-600 dark:text-purple-400", label: "Anthropic", gradient: "from-purple-500/10 to-purple-600/5", description: "Claude Sonnet 4, Haiku 3" },
-  google:    { icon: "🔵", ring: "ring-blue-500/30", badge: "bg-blue-500/10 text-blue-600 dark:text-blue-400", label: "Google Gemini", gradient: "from-blue-500/10 to-blue-600/5", description: "Gemini 2.0 Flash, 2.5 Pro" },
-  groq:      { icon: "🟢", ring: "ring-green-500/30", badge: "bg-green-500/10 text-green-600 dark:text-green-400", label: "Groq", gradient: "from-green-500/10 to-green-600/5", description: "Llama 3, Mixtral (fast)" },
-  mistral:   { icon: "💨", ring: "ring-orange-500/30", badge: "bg-orange-500/10 text-orange-600 dark:text-orange-400", label: "Mistral", gradient: "from-orange-500/10 to-orange-600/5", description: "Mistral Small, Medium" },
-  openrouter:{ icon: "🔄", ring: "ring-indigo-500/30", badge: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400", label: "OpenRouter", gradient: "from-indigo-500/10 to-indigo-600/5", description: "Multi-provider gateway" },
-  deepseek:  { icon: "🐋", ring: "ring-cyan-500/30", badge: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400", label: "DeepSeek", gradient: "from-cyan-500/10 to-cyan-600/5", description: "DeepSeek Chat, Reasoner" },
-  nvidia:    { icon: "🟩", ring: "ring-green-600/30", badge: "bg-green-600/10 text-green-700 dark:text-green-400", label: "NVIDIA", gradient: "from-green-600/10 to-green-700/5", description: "Llama 3.1, Mixtral on NIM" },
+  openai:     { mark: "O", label: "OpenAI", description: "GPT-4o, GPT-4, o1 models" },
+  anthropic:  { mark: "A", label: "Anthropic", description: "Claude Sonnet 4, Haiku 3" },
+  google:     { mark: "G", label: "Google Gemini", description: "Gemini 2.0 Flash, 2.5 Pro" },
+  groq:       { mark: "Q", label: "Groq", description: "Llama 3, Mixtral (fast)" },
+  mistral:    { mark: "M", label: "Mistral", description: "Mistral Small, Medium" },
+  openrouter: { mark: "R", label: "OpenRouter", description: "Multi-provider gateway" },
+  deepseek:   { mark: "D", label: "DeepSeek", description: "DeepSeek Chat, Reasoner" },
+  nvidia:     { mark: "N", label: "NVIDIA", description: "Llama 3.1, Mixtral on NIM" },
 };
 
 const STEP_META = [
@@ -71,11 +66,20 @@ interface AIProviderCardProps {
   onModelsFetched?: (models: ModelInfo[]) => void;
 }
 
-// ─── Pulse Ring (shared sub-component) ──────────────────────────
-function PulseRing({ active, color }: { active: boolean; color: string }) {
-  if (!active) return null;
+function ProviderMark({ providerId, size = "md" }: { providerId: string; size?: "sm" | "md" | "lg" }) {
+  const meta = PROVIDER_BRANDING[providerId];
+  const sizeClass =
+    size === "lg" ? "h-12 w-12 text-base" : size === "sm" ? "h-7 w-7 text-[10px]" : "h-8 w-8 text-xs";
   return (
-    <span className="absolute inset-0 rounded-full animate-ping opacity-20" style={{ backgroundColor: color }} />
+    <span
+      aria-hidden="true"
+      className={cn(
+        "grid flex-shrink-0 place-items-center rounded-[7px] border border-line bg-card font-mono text-ink",
+        sizeClass
+      )}
+    >
+      {meta?.mark || "?"}
+    </span>
   );
 }
 
@@ -230,7 +234,7 @@ export function AIProviderCard({
       } else {
         autoSaveCreds(apiKey, selectedModel, detectedProvider?.id || data.provider || "");
         setTestStatus("success");
-        setTestMessage(data.response?.slice(0, 300) || "Connected ✓");
+        setTestMessage(data.response?.slice(0, 300) || "Connected");
       }
     } catch (e) {
       setTestStatus("error");
@@ -248,477 +252,427 @@ export function AIProviderCard({
   // STEP 1: BACKEND CONNECTION
   // ══════════════════════════════════════════════════════════
   const renderConnectionStep = () => (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="p-6 sm:p-8"
-    >
-      {/* Server status visual */}
-      <div className="flex flex-col items-center text-center mb-6">
-        <div className="relative mb-4">
-          <div className={cn(
-            "w-20 h-20 rounded-2xl flex items-center justify-center border-2 transition-all duration-500",
+    <div className="p-6 sm:p-8">
+      <div className="mb-6 flex flex-col items-center text-center">
+        <div
+          className={cn(
+            "mb-4 grid h-16 w-16 place-items-center rounded-[10px] border bg-paper",
             connectionStatus === "connected"
-              ? "bg-success/10 border-success/30 shadow-lg shadow-success/10"
-              : connectionStatus === "connecting"
-              ? "bg-warning/10 border-warning/30"
-              : "bg-destructive/5 border-destructive/20"
-          )}>
-            {connectionStatus === "connected" ? (
-              <motion.div animate={{ scale: [1, 1.1, 1] }} transition={{ duration: 2, repeat: Infinity }}>
-                <Server className="w-10 h-10 text-success" />
-              </motion.div>
-            ) : connectionStatus === "connecting" ? (
-              <Loader className="w-10 h-10 text-warning animate-spin" />
-            ) : (
-              <Server className="w-10 h-10 text-destructive/60" />
-            )}
-          </div>
-          {connectionStatus === "connected" && <PulseRing active color="#7DAA7D" />}
+              ? "border-good/40"
+              : connectionStatus === "error"
+              ? "border-bad/40"
+              : "border-line"
+          )}
+        >
+          {connectionStatus === "connected" ? (
+            <Server className="h-7 w-7 text-good" aria-hidden="true" />
+          ) : connectionStatus === "connecting" ? (
+            <Loader className="h-7 w-7 text-hint" aria-hidden="true" />
+          ) : (
+            <Server className="h-7 w-7 text-bad" aria-hidden="true" />
+          )}
         </div>
 
-        <h3 className="text-lg font-semibold text-foreground mb-1">
-          {connectionStatus === "connected" ? "Backend Connected" :
-           connectionStatus === "connecting" ? "Connecting..." :
-           connectionStatus === "error" ? "Connection Failed" : "Not Connected"}
+        <h3 className="mb-1 font-serif text-xl text-ink">
+          {connectionStatus === "connected" ? "Backend connected" :
+           connectionStatus === "connecting" ? "Connecting…" :
+           connectionStatus === "error" ? "Connection failed" : "Not connected"}
         </h3>
-        <p className="text-sm text-muted-foreground max-w-xs">
+        <p className="max-w-xs text-sm leading-relaxed text-sub">
           {connectionStatus === "connected"
             ? `Server at ${API_BASE} is online and ready`
             : connectionStatus === "connecting"
-            ? "Checking server availability..."
+            ? "Checking server availability…"
             : "Start the backend server to continue"}
         </p>
 
         {connectionStatus === "error" && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-4">
+          <div className="mt-4">
             <button
               onClick={() => { setConnectionStatus("connecting"); void checkConnection(); }}
-              className="px-5 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-medium hover:opacity-90 transition-all shadow-sm flex items-center gap-2"
+              className="inline-flex min-h-12 items-center gap-2 rounded-[7px] bg-ink px-5 text-sm font-medium text-paper transition-opacity hover:opacity-90"
             >
-              <RefreshCw className="w-4 h-4" />
-              Retry Connection
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              Retry connection
             </button>
-          </motion.div>
+          </div>
         )}
       </div>
 
       {/* URL indicator */}
-      <div className="bg-muted/50 rounded-xl px-4 py-2.5 border border-border flex items-center justify-between">
-        <div className="flex items-center gap-2 min-w-0">
-          <Globe className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-          <span className="text-xs font-mono text-muted-foreground truncate">{API_BASE}</span>
+      <div className="flex items-center justify-between gap-3 rounded-[7px] border border-line bg-paper px-3 py-2.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <Globe className="h-4 w-4 flex-shrink-0 text-hint" aria-hidden="true" />
+          <span className="truncate font-mono text-xs text-sub">{API_BASE}</span>
         </div>
-        <div className="flex items-center gap-1.5">
-          <span className={cn(
-            "w-2 h-2 rounded-full",
-            connectionStatus === "connected" ? "bg-success" : "bg-muted-foreground/30"
-          )} />
-          <span className="text-[10px] text-muted-foreground">
+        <div className="flex flex-shrink-0 items-center gap-1.5">
+          <span
+            className={cn(
+              "h-2 w-2 rounded-full",
+              connectionStatus === "connected" ? "bg-good" : "bg-line"
+            )}
+            aria-hidden="true"
+          />
+          <span className="font-mono text-[10px] text-sub">
             {connectionStatus === "connected" ? "Online" : "Offline"}
           </span>
         </div>
       </div>
 
       {connectionStatus === "connected" && (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mt-6"
-        >
+        <div className="mt-6">
           <button
             onClick={() => setShowKeyInput(true)}
-            className="w-full py-3 bg-primary text-primary-foreground rounded-xl text-sm font-medium hover:opacity-90 transition-all shadow-sm flex items-center justify-center gap-2"
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-[7px] bg-ink px-4 text-sm font-medium text-paper transition-opacity hover:opacity-90"
           >
-            <Key className="w-4 h-4" />
-            Configure API Key
-            <ArrowRight className="w-4 h-4" />
+            <Key className="h-4 w-4" aria-hidden="true" />
+            Configure API key
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
-        </motion.div>
+        </div>
       )}
-    </motion.div>
+    </div>
   );
 
   // ══════════════════════════════════════════════════════════
   // STEP 2: API KEY INPUT
   // ══════════════════════════════════════════════════════════
   const renderKeyStep = () => (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="p-6 sm:p-8"
-    >
+    <div className="p-6 sm:p-8">
       {/* Header */}
       <div className="mb-6">
-        <h3 className="text-lg font-semibold text-foreground mb-1">Add Your API Key</h3>
-        <p className="text-sm text-muted-foreground">
-          Paste your key below. It&apos;s auto-detected and stored securely for this session.
+        <h3 className="mb-1 text-lg font-semibold text-ink">Add your API key</h3>
+        <p className="text-sm leading-relaxed text-sub">
+          Paste your key below. It is auto-detected and stored for this session.
         </p>
       </div>
 
       {/* Provider showcase grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5">
+      <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {Object.entries(PROVIDER_BRANDING).map(([id, meta]) => {
           const isActive = detectedProvider?.id === id;
           return (
-            <motion.button
+            <button
               key={id}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
+              type="button"
               onClick={() => {
                 setShowKeyInput(true);
-                document.getElementById("api-key-input")?.focus();
+                setTimeout(() => document.getElementById("api-key-input")?.focus(), 0);
               }}
+              aria-pressed={isActive}
               className={cn(
-                "relative flex flex-col items-center gap-1.5 p-3 rounded-xl border text-center transition-all",
+                "relative flex min-h-12 flex-col items-center gap-1.5 rounded-[7px] border p-3 text-center transition-colors",
                 isActive
-                  ? "bg-gradient-to-br border-primary/30 shadow-sm " + meta.gradient
-                  : "bg-muted/30 border-border hover:border-primary/20 hover:bg-muted/50"
+                  ? "border-ink bg-card"
+                  : "border-line bg-paper hover:bg-card"
               )}
             >
-              <span className="text-xl">{meta.icon}</span>
-              <span className={cn(
-                "text-[10px] font-semibold leading-tight",
-                isActive ? "text-foreground" : "text-muted-foreground"
-              )}>
+              <ProviderMark providerId={id} size="sm" />
+              <span className={cn("text-[11px] font-medium leading-tight", isActive ? "text-ink" : "text-sub")}>
                 {meta.label}
               </span>
               {isActive && (
-                <motion.div
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-primary rounded-full flex items-center justify-center"
-                >
-                  <CheckCircle className="w-3 h-3 text-white" />
-                </motion.div>
+                <CheckCircle className="absolute right-1.5 top-1.5 h-3.5 w-3.5 text-good" aria-hidden="true" />
               )}
-            </motion.button>
+            </button>
           );
         })}
       </div>
 
       {/* Key input area */}
-      <AnimatePresence>
-        {(showKeyInput || apiKey.length > 0) && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden"
-          >
-            <div className="relative mb-4">
-              <input
-                id="api-key-input"
-                type={showKey ? "text" : "password"}
-                value={apiKey}
-                onChange={(e) => handleKeyChange(e.target.value)}
-                placeholder="sk-... / sk-ant-... / AIza..."
-                disabled={connectionStatus === "error"}
-                autoFocus
-                className={cn(
-                  "w-full pr-20 pl-12 py-3.5 text-sm rounded-xl border outline-none transition-all font-mono",
-                  connectionStatus === "error"
-                    ? "bg-destructive/5 border-destructive/20 text-destructive/60 cursor-not-allowed"
-                    : "bg-muted border-border focus:border-primary focus:ring-1 focus:ring-primary/20 placeholder:text-muted-foreground/40"
-                )}
-              />
-              <Key className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
-
-              <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                {detecting ? (
-                  <RefreshCw className="w-4 h-4 text-primary animate-spin" />
-                ) : (
-                  <button onClick={() => setShowKey(!showKey)} className="p-1.5 rounded-lg hover:bg-muted transition-colors">
-                    {showKey ? <EyeOff className="w-4 h-4 text-muted-foreground" /> : <Eye className="w-4 h-4 text-muted-foreground" />}
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Detection error */}
-            <AnimatePresence>
-              {detectError && (
-                <motion.div
-                  initial={{ opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  className="flex items-start gap-2 mb-4 text-xs text-destructive"
-                >
-                  <AlertCircle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
-                  <span>{detectError}</span>
-                </motion.div>
+      {(showKeyInput || apiKey.length > 0) && (
+        <div>
+          <div className="relative mb-4">
+            <Key className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-hint" aria-hidden="true" />
+            <input
+              id="api-key-input"
+              type={showKey ? "text" : "password"}
+              value={apiKey}
+              onChange={(e) => handleKeyChange(e.target.value)}
+              placeholder="sk-... / sk-ant-... / AIza..."
+              aria-label="API key"
+              disabled={connectionStatus === "error"}
+              autoFocus
+              className={cn(
+                "min-h-12 w-full rounded-[7px] border bg-paper pl-10 pr-12 font-mono text-sm text-ink placeholder:text-hint disabled:cursor-not-allowed disabled:opacity-60",
+                connectionStatus === "error" ? "border-bad/50" : "border-line"
               )}
-            </AnimatePresence>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            />
+
+            <div className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center">
+              {detecting ? (
+                <span className="grid h-10 w-10 place-items-center">
+                  <RefreshCw className="h-4 w-4 text-hint" aria-hidden="true" />
+                  <span className="sr-only">Detecting provider</span>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowKey(!showKey)}
+                  aria-label={showKey ? "Hide API key" : "Show API key"}
+                  className="grid h-10 w-10 place-items-center rounded-[7px] text-sub transition-colors hover:bg-card hover:text-ink"
+                >
+                  {showKey ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {detectError && (
+            <div role="alert" className="mb-4 flex items-start gap-2 text-xs text-bad">
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
+              <span>{detectError}</span>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* No key entered state */}
       {!showKeyInput && apiKey.length === 0 && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="text-center py-4"
-        >
-          <p className="text-xs text-muted-foreground mb-3">Tap a provider above or paste your key to get started</p>
+        <div className="py-4 text-center">
+          <p className="mb-3 text-xs text-sub">Tap a provider above or paste your key to get started</p>
           <button
+            type="button"
             onClick={() => setShowKeyInput(true)}
-            className="text-xs text-primary font-medium hover:underline"
+            className="min-h-10 rounded-[7px] border border-line bg-paper px-3 text-xs font-medium text-ink transition-colors hover:bg-card"
           >
-            I have an API key →
+            I have an API key
           </button>
-        </motion.div>
+        </div>
       )}
-    </motion.div>
+    </div>
   );
 
   // ══════════════════════════════════════════════════════════
   // STEP 3: READY — Model Selector + Test
   // ══════════════════════════════════════════════════════════
   const renderReadyStep = () => (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="p-6 sm:p-8"
-    >
+    <div className="p-6 sm:p-8">
       {/* Status header */}
-      <div className="flex items-center justify-between mb-5">
-        <div className="flex items-center gap-3">
-          {providerMeta && (
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              className={cn(
-                "w-12 h-12 rounded-2xl flex items-center justify-center text-xl border",
-                "bg-gradient-to-br " + providerMeta.gradient,
-                "border-primary/20"
-              )}
-            >
-              <span>{providerMeta.icon}</span>
-            </motion.div>
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          {providerMeta && detectedProvider && (
+            <ProviderMark providerId={detectedProvider.id} size="lg" />
           )}
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold text-foreground">{providerMeta?.label || "Provider"}</span>
-              <span className={cn("px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wider", providerMeta?.badge)}>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-semibold text-ink">{providerMeta?.label || "Provider"}</span>
+              <span className="rounded-[4px] border border-good/40 px-1.5 py-0.5 font-mono text-[10px] text-good">
                 Connected
               </span>
             </div>
-            <p className="text-[11px] text-muted-foreground mt-0.5">{providerMeta?.description}</p>
+            <p className="mt-0.5 text-xs text-sub">{providerMeta?.description}</p>
           </div>
         </div>
 
         <button
+          type="button"
           onClick={() => { onApiKeyChange(""); setShowKeyInput(false); }}
-          className="p-2 rounded-xl hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+          className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-[7px] border border-line bg-raised text-sub transition-colors hover:bg-card hover:text-ink"
           title="Change key"
+          aria-label="Change API key"
         >
-          <RefreshCw className="w-4 h-4" />
+          <RefreshCw className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
       {/* Model selector */}
       <div className="space-y-3">
         <div className="relative" ref={modelDropdownRef}>
-          <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1.5 block">
-            Active Model
-          </label>
+          <span id="active-model-label" className="mb-1.5 block text-xs font-medium text-sub">
+            Active model
+          </span>
           <button
+            type="button"
             onClick={() => setShowModelDropdown(!showModelDropdown)}
-            className="w-full flex items-center justify-between px-4 py-3 text-sm bg-muted/50 rounded-xl border border-border hover:border-primary/30 transition-colors text-left"
+            aria-haspopup="listbox"
+            aria-expanded={showModelDropdown}
+            aria-labelledby="active-model-label"
+            className="flex min-h-12 w-full items-center justify-between gap-3 rounded-[7px] border border-line bg-paper px-3 text-left text-sm transition-colors hover:bg-card"
           >
-            <div className="flex items-center gap-3 min-w-0 flex-1">
-              <div className={cn(
-                "w-8 h-8 rounded-xl flex items-center justify-center",
-                "bg-gradient-to-br from-primary/10 to-accent/10"
-              )}>
-                <Bot className="w-4 h-4 text-primary" />
-              </div>
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-[7px] border border-line bg-raised">
+                <Bot className="h-4 w-4 text-sub" aria-hidden="true" />
+              </span>
               <div className="min-w-0">
-                <div className="truncate text-sm font-medium text-foreground">
+                <div className="truncate text-sm font-medium text-ink">
                   {effectiveModels.find(m => m.id === selectedModel)?.name || selectedModel || "Select a model"}
                 </div>
                 {selectedModel && (
-                  <div className="truncate text-[10px] font-mono text-muted-foreground">{selectedModel}</div>
+                  <div className="truncate font-mono text-[10px] text-hint">{selectedModel}</div>
                 )}
               </div>
             </div>
-            <ChevronDown className={cn(
-              "w-4 h-4 text-muted-foreground transition-transform flex-shrink-0 ml-2",
-              showModelDropdown && "rotate-180"
-            )} />
+            <ChevronDown
+              className={cn(
+                "ml-2 h-4 w-4 flex-shrink-0 text-sub transition-transform",
+                showModelDropdown && "rotate-180"
+              )}
+              aria-hidden="true"
+            />
           </button>
 
-          <AnimatePresence>
-            {showModelDropdown && (
-              <motion.div
-                initial={{ opacity: 0, y: -4, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                className="absolute z-50 mt-1 w-full bg-card border border-border rounded-xl shadow-2xl overflow-hidden"
-                style={{ maxHeight: "min(24rem, calc(100vh - 300px))" }}
-              >
-                <div className="p-2 border-b border-border">
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <input
-                      type="text"
-                      value={modelSearch}
-                      onChange={(e) => setModelSearch(e.target.value)}
-                      placeholder="Search models..."
-                      className="w-full pl-9 pr-3 py-2 text-sm bg-muted rounded-lg border border-border outline-none focus:border-primary transition-colors"
-                      autoFocus
-                    />
+          {showModelDropdown && (
+            <div
+              className="absolute z-50 mt-1 w-full overflow-hidden rounded-[10px] border border-line bg-raised shadow-[0_4px_18px_rgba(32,29,24,0.12)]"
+              style={{ maxHeight: "min(24rem, calc(100vh - 300px))" }}
+            >
+              <div className="border-b border-line p-2">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-hint" aria-hidden="true" />
+                  <input
+                    type="text"
+                    value={modelSearch}
+                    onChange={(e) => setModelSearch(e.target.value)}
+                    placeholder="Search models…"
+                    aria-label="Search models"
+                    className="min-h-10 w-full rounded-[7px] border border-line bg-paper pl-9 pr-3 text-sm text-ink placeholder:text-hint"
+                    autoFocus
+                  />
+                </div>
+              </div>
+
+              <div className="custom-scrollbar overflow-y-auto" style={{ maxHeight: "16rem" }} role="listbox" aria-label="Models">
+                {loadingModels ? (
+                  <div className="flex items-center justify-center p-8">
+                    <Loader className="h-5 w-5 text-hint" aria-hidden="true" />
                   </div>
-                </div>
+                ) : filteredModels.length === 0 ? (
+                  <div className="p-6 text-center">
+                    <p className="text-xs text-sub">
+                      {modelSearch ? `No models match "${modelSearch}"` : "No models loaded"}
+                    </p>
+                  </div>
+                ) : (
+                  filteredModels.map((model) => (
+                    <button
+                      key={model.id}
+                      type="button"
+                      role="option"
+                      aria-selected={selectedModel === model.id}
+                      onClick={() => { onModelChange(model.id); setShowModelDropdown(false); setModelSearch(""); }}
+                      className={cn(
+                        "flex min-h-12 w-full items-center gap-3 border-b border-line px-3 py-2.5 text-left text-sm last:border-0",
+                        selectedModel === model.id ? "bg-card" : "hover:bg-paper"
+                      )}
+                    >
+                      <Bot className="h-4 w-4 flex-shrink-0 text-sub" aria-hidden="true" />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-medium text-ink">{model.name}</div>
+                        <div className="truncate font-mono text-[10px] text-hint">{model.id}</div>
+                      </div>
+                      {selectedModel === model.id && (
+                        <CheckCircle className="h-4 w-4 flex-shrink-0 text-good" aria-hidden="true" />
+                      )}
+                    </button>
+                  ))
+                )}
+              </div>
 
-                <div className="overflow-y-auto" style={{ maxHeight: "16rem" }}>
-                  {loadingModels ? (
-                    <div className="p-8 flex items-center justify-center">
-                      <Loader className="w-5 h-5 text-primary animate-spin" />
-                    </div>
-                  ) : filteredModels.length === 0 ? (
-                    <div className="p-6 text-center">
-                      <p className="text-xs text-muted-foreground">
-                        {modelSearch ? `No models match "${modelSearch}"` : "No models loaded"}
-                      </p>
-                    </div>
-                  ) : (
-                    filteredModels.map((model) => (
-                      <button
-                        key={model.id}
-                        onClick={() => { onModelChange(model.id); setShowModelDropdown(false); setModelSearch(""); }}
-                        className={cn(
-                          "w-full flex items-center gap-3 px-3 py-3 rounded-lg text-sm transition-colors text-left border-b border-border/50 last:border-0",
-                          selectedModel === model.id
-                            ? "bg-primary/5 text-primary"
-                            : "hover:bg-muted text-foreground"
-                        )}
-                      >
-                        <Sparkles className={cn(
-                          "w-4 h-4 flex-shrink-0",
-                          selectedModel === model.id ? "text-primary" : "text-muted-foreground"
-                        )} />
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate font-medium">{model.name}</div>
-                          <div className="truncate text-[10px] text-muted-foreground font-mono">{model.id}</div>
-                        </div>
-                        {selectedModel === model.id && (
-                          <CheckCircle className="w-4 h-4 text-primary flex-shrink-0" />
-                        )}
-                      </button>
-                    ))
-                  )}
-                </div>
-
-                <div className="p-2 border-t border-border flex justify-between text-[10px] text-muted-foreground px-3">
-                  <span>{effectiveModels.length} models available</span>
-                  <button
-                    onClick={() => { if (detectedProvider) fetchModels(apiKey, detectedProvider.id); }}
-                    className="hover:text-foreground transition-colors flex items-center gap-1"
-                  >
-                    <RefreshCw className="w-3 h-3" /> Refresh
-                  </button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+              <div className="flex items-center justify-between border-t border-line px-3 py-2 font-mono text-[10px] text-hint">
+                <span>{effectiveModels.length} models available</span>
+                <button
+                  type="button"
+                  onClick={() => { if (detectedProvider) fetchModels(apiKey, detectedProvider.id); }}
+                  className="inline-flex min-h-8 items-center gap-1 text-sub transition-colors hover:text-ink"
+                >
+                  <RefreshCw className="h-3 w-3" aria-hidden="true" /> Refresh
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Test connection */}
         <div>
           <button
+            type="button"
             onClick={testConnection}
             disabled={testStatus === "testing"}
             className={cn(
-              "w-full flex items-center justify-between px-4 py-3.5 rounded-xl text-sm transition-all border",
+              "flex min-h-12 w-full items-center justify-between gap-3 rounded-[7px] border p-3.5 text-sm transition-colors",
               testStatus === "success"
-                ? "bg-success/5 border-success/20"
+                ? "border-good/40 bg-paper"
                 : testStatus === "error"
-                ? "bg-destructive/5 border-destructive/20"
-                : "bg-muted/30 border-border hover:border-primary/30 hover:bg-muted/50"
+                ? "border-bad/40 bg-paper"
+                : "border-line bg-paper hover:bg-card"
             )}
           >
             <div className="flex items-center gap-3">
-              <div className={cn(
-                "w-8 h-8 rounded-xl flex items-center justify-center transition-colors",
-                testStatus === "testing" ? "bg-primary/10" :
-                testStatus === "success" ? "bg-success/10" :
-                testStatus === "error" ? "bg-destructive/10" :
-                "bg-muted"
-              )}>
+              <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-[7px] border border-line bg-raised">
                 {testStatus === "testing" ? (
-                  <Loader className="w-4 h-4 text-primary animate-spin" />
+                  <Loader className="h-4 w-4 text-hint" aria-hidden="true" />
                 ) : testStatus === "success" ? (
-                  <CheckCircle className="w-4 h-4 text-success" />
+                  <CheckCircle className="h-4 w-4 text-good" aria-hidden="true" />
                 ) : testStatus === "error" ? (
-                  <XCircle className="w-4 h-4 text-destructive" />
+                  <XCircle className="h-4 w-4 text-bad" aria-hidden="true" />
                 ) : (
-                  <Zap className="w-4 h-4 text-muted-foreground" />
+                  <Zap className="h-4 w-4 text-sub" aria-hidden="true" />
                 )}
-              </div>
-              <div className="text-left">
-                <span className={cn(
-                  "text-xs font-medium block",
-                  testStatus === "success" ? "text-success" :
-                  testStatus === "error" ? "text-destructive" :
-                  "text-foreground"
-                )}>
-                  {testStatus === "testing" ? "Testing..." :
+              </span>
+              <span className="text-left">
+                <span
+                  className={cn(
+                    "block text-xs font-medium",
+                    testStatus === "success" ? "text-good" :
+                    testStatus === "error" ? "text-bad" :
+                    testStatus === "testing" ? "text-sub" : "text-ink"
+                  )}
+                >
+                  {testStatus === "testing" ? "Testing connection…" :
                    testStatus === "success" ? "Connected" :
                    testStatus === "error" ? "Failed" :
-                   "Test Connection"}
+                   "Test connection"}
                 </span>
                 {testStatus === "idle" && (
-                  <span className="text-[10px] text-muted-foreground">Verify API key and provider</span>
+                  <span className="block text-[10px] text-sub">Verify API key and provider</span>
                 )}
                 {testStatus === "testing" && (
-                  <span className="text-[10px] text-primary/60">{testElapsed}s</span>
+                  <span className="block font-mono text-[10px] text-hint">{testElapsed}s</span>
                 )}
-              </div>
+              </span>
             </div>
             {testStatus === "idle" && (
-              <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+              <span className="flex flex-shrink-0 items-center gap-1 font-mono text-[10px] text-hint">
                 <span>{selectedModel || "auto"}</span>
-                <ArrowRight className="w-3 h-3" />
-              </div>
+                <ArrowRight className="h-3 w-3" aria-hidden="true" />
+              </span>
             )}
           </button>
 
-          <AnimatePresence>
-            {testMessage && testStatus !== "idle" && (
-              <motion.div
-                initial={{ opacity: 0, y: -6, height: 0 }}
-                animate={{ opacity: 1, y: 0, height: "auto" }}
-                exit={{ opacity: 0, y: -6, height: 0 }}
-                className="overflow-hidden"
-              >
-                <div className={cn(
-                  "mt-2 p-3 rounded-xl text-xs leading-relaxed border max-h-32 overflow-y-auto",
-                  testStatus === "success"
-                    ? "bg-success/5 border-success/20 text-foreground/80"
-                    : "bg-destructive/5 border-destructive/20 text-destructive"
-                )}>
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <div className={cn(
-                      "w-1.5 h-1.5 rounded-full",
-                      testStatus === "success" ? "bg-success" : "bg-destructive"
-                    )} />
-                    <span className={cn(
-                      "text-[10px] font-semibold uppercase tracking-wider",
-                      testStatus === "success" ? "text-success" : "text-destructive"
-                    )}>
-                      {testStatus === "success" ? "Response" : "Error"}
-                    </span>
-                  </div>
-                  {testMessage}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {testMessage && testStatus !== "idle" && (
+            <div
+              role="status"
+              className={cn(
+                "mt-2 max-h-32 overflow-y-auto rounded-[7px] border p-3 text-xs leading-relaxed",
+                testStatus === "success"
+                  ? "border-good/40 bg-paper text-sub"
+                  : "border-bad/40 bg-paper text-bad"
+              )}
+            >
+              <div className="mb-1.5 flex items-center gap-2">
+                <span
+                  className={cn(
+                    "h-1.5 w-1.5 rounded-full",
+                    testStatus === "success" ? "bg-good" : "bg-bad"
+                  )}
+                  aria-hidden="true"
+                />
+                <span
+                  className={cn(
+                    "font-mono text-[10px] font-medium",
+                    testStatus === "success" ? "text-good" : "text-bad"
+                  )}
+                >
+                  {testStatus === "success" ? "Response" : "Error"}
+                </span>
+              </div>
+              {testMessage}
+            </div>
+          )}
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 
   // ══════════════════════════════════════════════════════════
@@ -727,43 +681,40 @@ export function AIProviderCard({
   return (
     <div className="space-y-5">
       {/* Stepper indicator */}
-      <div className="flex items-center gap-0 bg-card rounded-2xl border border-border p-1">
+      <div className="flex items-center gap-0 rounded-[10px] border border-line bg-raised p-1">
         {STEP_META.map((step, idx) => {
           const isActive = currentStep === step.id;
           const isPast = STEP_META.findIndex(s => s.id === currentStep) > idx;
           const Icon = step.icon;
           return (
-            <div key={step.id} className="flex-1 flex items-center justify-center">
-              <div className={cn(
-                "flex items-center gap-2 px-3 py-2 rounded-xl transition-all",
-                isActive ? "bg-primary/5 text-primary" :
-                isPast ? "text-success" : "text-muted-foreground/40"
-              )}>
-                <div className={cn(
-                  "w-7 h-7 rounded-lg flex items-center justify-center transition-all",
-                  isActive ? "bg-primary text-primary-foreground shadow-sm" :
-                  isPast ? "bg-success/10 text-success" :
-                  "bg-muted text-muted-foreground/40"
-                )}>
-                  {isPast ? (
-                    <CheckCircle className="w-3.5 h-3.5" />
-                  ) : (
-                    <Icon className="w-3.5 h-3.5" />
+            <div key={step.id} className="flex flex-1 items-center justify-center">
+              <div
+                className={cn(
+                  "flex min-h-10 items-center gap-2 rounded-[7px] px-2 sm:px-3",
+                  isActive ? "bg-card text-ink" : isPast ? "text-good" : "text-hint"
+                )}
+                aria-current={isActive ? "step" : undefined}
+              >
+                <span
+                  className={cn(
+                    "grid h-7 w-7 flex-shrink-0 place-items-center rounded-[7px] border",
+                    isActive
+                      ? "border-line bg-raised text-ink"
+                      : isPast
+                      ? "border-good/40 bg-paper text-good"
+                      : "border-line bg-paper text-hint"
                   )}
-                </div>
-                <span className={cn(
-                  "text-[11px] font-medium transition-all hidden sm:block",
-                  isActive ? "text-foreground" :
-                  isPast ? "text-success" : "text-muted-foreground/60"
-                )}>
-                  {step.label}
+                >
+                  {isPast ? (
+                    <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
                 </span>
+                <span className="hidden text-[11px] font-medium sm:block">{step.label}</span>
               </div>
               {idx < STEP_META.length - 1 && (
-                <div className={cn(
-                  "h-px flex-1 mx-1 transition-colors",
-                  isPast ? "bg-success/30" : "bg-border"
-                )} />
+                <div className={cn("mx-1 h-px flex-1", isPast ? "bg-good/40" : "bg-line")} />
               )}
             </div>
           );
@@ -771,41 +722,37 @@ export function AIProviderCard({
       </div>
 
       {/* Main card */}
-      <div className={cn(
-        "rounded-2xl border transition-all duration-500 overflow-hidden",
-        "bg-card",
-        connectionStatus === "error" ? "border-destructive/20" : "border-border",
-        detectedProvider && providerMeta && `ring-1 ${providerMeta.ring}`
-      )}>
+      <div
+        className={cn(
+          "overflow-hidden rounded-[10px] border bg-raised",
+          connectionStatus === "error" ? "border-bad/40" : "border-line"
+        )}
+      >
         {currentStep === "connect" && renderConnectionStep()}
         {currentStep === "key" && renderKeyStep()}
         {currentStep === "ready" && renderReadyStep()}
       </div>
 
       {/* Quick status summary when configured */}
-      {currentStep === "ready" && providerMeta && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="flex items-center justify-between px-4 py-3 bg-card rounded-xl border border-border"
-        >
-          <div className="flex items-center gap-2.5">
-            <span className="text-lg">{providerMeta.icon}</span>
-            <div>
-              <span className="text-xs font-medium text-foreground">{providerMeta.label}</span>
-              <span className="text-[10px] text-muted-foreground ml-2">{selectedModel}</span>
+      {currentStep === "ready" && providerMeta && detectedProvider && (
+        <div className="flex items-center justify-between gap-3 rounded-[10px] border border-line bg-raised px-4 py-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <ProviderMark providerId={detectedProvider.id} size="sm" />
+            <div className="min-w-0">
+              <span className="text-xs font-medium text-ink">{providerMeta.label}</span>
+              <span className="ml-2 font-mono text-[10px] text-hint">{selectedModel}</span>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Wifi className="w-3.5 h-3.5 text-success" />
-            <span className="text-[10px] text-success font-medium">Active</span>
+          <div className="flex flex-shrink-0 items-center gap-1.5">
+            <Wifi className="h-3.5 w-3.5 text-good" aria-hidden="true" />
+            <span className="font-mono text-[10px] font-medium text-good">Active</span>
           </div>
-        </motion.div>
+        </div>
       )}
 
       {/* Help text */}
       {currentStep === "key" && !apiKey && (
-        <p className="text-[11px] text-muted-foreground text-center px-4 leading-relaxed">
+        <p className="px-4 text-center text-[11px] leading-relaxed text-sub">
           Your API key is stored in your browser for this session only.
           <br />It is never saved to our servers.
         </p>
@@ -822,8 +769,8 @@ export function ProviderBadge({ providerId, size = "sm" }: { providerId: string;
   if (!meta) return null;
   const sizeClass = size === "lg" ? "px-3 py-1.5 text-sm" : size === "md" ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-[10px]";
   return (
-    <span className={cn("rounded-lg font-medium flex items-center gap-1.5", sizeClass, meta.badge)}>
-      <span>{meta.icon}</span>
+    <span className={cn("inline-flex items-center gap-1.5 rounded-[7px] border border-line bg-card font-medium text-ink", sizeClass)}>
+      <span className="font-mono" aria-hidden="true">{meta.mark}</span>
       {meta.label}
     </span>
   );

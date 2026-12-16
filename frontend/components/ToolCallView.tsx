@@ -1,6 +1,5 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
 import { Wrench, ArrowRight, CheckCircle, XCircle, Loader } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -18,55 +17,61 @@ interface ToolCallViewProps {
   visible: boolean;
 }
 
+const statusMeta: Record<ToolCall["status"], { icon: React.ComponentType<{ className?: string }>; color: string; word: string }> = {
+  pending: { icon: Wrench, color: "text-hint", word: "Pending" },
+  running: { icon: Loader, color: "text-accent", word: "Running" },
+  success: { icon: CheckCircle, color: "text-good", word: "Done" },
+  failed: { icon: XCircle, color: "text-bad", word: "Failed" },
+};
+
 export function ToolCallView({ calls, visible }: ToolCallViewProps) {
   if (!visible || calls.length === 0) return null;
 
   return (
-    <div className="fixed right-4 bottom-24 z-50 max-w-xs max-sm:hidden" aria-live="polite">
-      <AnimatePresence>
-        {calls.map((call) => (
-          <motion.div
+    <div
+      className="fixed bottom-24 right-4 z-50 w-72 max-w-[calc(100vw-2rem)] max-sm:hidden"
+      aria-live="polite"
+    >
+      {calls.map((call) => {
+        const meta = statusMeta[call.status] || statusMeta.pending;
+        const Icon = meta.icon;
+
+        return (
+          <div
             key={call.id}
-            initial={{ opacity: 0, y: 20, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -20, scale: 0.95 }}
-            className="mb-2 p-3 rounded-xl bg-card/90 backdrop-blur-lg border border-border shadow-lg"
+            className="mb-2 rounded-[10px] border border-line bg-raised p-3 shadow-[0_4px_18px_rgba(32,29,24,0.08)]"
           >
             <div className="flex items-start gap-3">
-              <div className={cn(
-                "w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0",
-                call.status === "success" ? "bg-success/20" :
-                call.status === "failed" ? "bg-destructive/20" :
-                call.status === "running" ? "bg-primary/20" : "bg-muted"
-              )}>
-                {call.status === "success" ? <CheckCircle className="w-4 h-4 text-success" /> :
-                 call.status === "failed" ? <XCircle className="w-4 h-4 text-destructive" /> :
-                 call.status === "running" ? <Loader className="w-4 h-4 text-primary animate-spin" /> :
-                 <Wrench className="w-4 h-4 text-muted-foreground" />}
+              <div className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-[7px] border border-line bg-surface">
+                <Icon
+                  className={cn("h-4 w-4", meta.color, call.status === "running" && "animate-spin")}
+                  aria-hidden="true"
+                />
               </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-foreground">{call.tool}</span>
-                  {call.duration_ms && (
-                    <span className="text-[10px] text-muted-foreground">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <span className="font-mono text-[11px] font-medium text-ink">{call.tool}</span>
+                  <span className="font-mono text-[10px] text-hint">{meta.word}</span>
+                  {call.duration_ms !== undefined && (
+                    <span className="font-mono text-[10px] text-hint">
                       {(call.duration_ms / 1000).toFixed(1)}s
                     </span>
                   )}
                 </div>
                 {call.args && (
-                  <p className="text-[11px] text-muted-foreground mt-1 truncate">{call.args}</p>
+                  <p className="mt-1 truncate font-mono text-[10px] text-sub">{call.args}</p>
                 )}
                 {call.result && (
-                  <p className="text-[11px] text-foreground mt-1 truncate">
-                    <ArrowRight className="w-3 h-3 inline mr-1 text-primary" />
-                    {call.result}
+                  <p className="mt-1 flex items-start gap-1 text-[11px] text-sub">
+                    <ArrowRight className="mt-0.5 h-3 w-3 flex-shrink-0 text-hint" aria-hidden="true" />
+                    <span className="truncate">{call.result}</span>
                   </p>
                 )}
               </div>
             </div>
-          </motion.div>
-        ))}
-      </AnimatePresence>
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -65,13 +65,4 @@
     <color name="status_info">@color/accent</color>
 
     <color name="transparent">#00000000</color>
-
-    <color name="provider_openai">#10A37F</color>
-    <color name="provider_anthropic">#FF8425</color>
-    <color name="provider_google">#4285F4</color>
-    <color name="provider_groq">#F97316</color>
-    <color name="provider_ollama">#8B5CF6</color>
-    <color name="provider_openrouter">#8B5CF6</color>
-    <color name="provider_deepseek">#4F46E5</color>
-    <color name="provider_unknown">#6B7280</color>
 </resources>

@@ -1,64 +1,114 @@
 @import "tailwindcss";
 
+/*
+ * Jarvis AI — The Quiet Operator
+ * Warm paper, ink, hairline separation, one signal rust.
+ * Tokens mirror design/design-tokens.json (phone.proposed) plus a warm dark
+ * counterpart that keeps the same contrast order (paper -> raised -> ink).
+ */
 @theme {
-  --color-background: #F7F5F0;
-  --color-foreground: #2C2C2C;
-  --color-card: #FDFCFA;
-  --color-card-foreground: #2C2C2C;
-  --color-popover: #FFFFFF;
-  --color-popover-foreground: #2C2C2C;
-  --color-primary: #F86607;
-  --color-primary-foreground: #F7F5F0;
-  --color-secondary: #F0EBE5;
-  --color-secondary-foreground: #2C2C2C;
-  --color-muted: #F5F2EC;
-  --color-muted-foreground: #6B6560;
-  --color-accent: #FF8425;
-  --color-accent-foreground: #2C2C2C;
-  --color-destructive: #CC7A7A;
-  --color-destructive-foreground: #F7F5F0;
-  --color-border: #E5E0D8;
-  --color-input: #E5E0D8;
-  --color-ring: #F86607;
-  --color-success: #7DAA7D;
-  --color-warning: #D4A050;
-  --color-info: #F86607;
-  --radius: 1rem;
+  --color-paper: #f5f1e8;
+  --color-surface: #fbf8f1;
+  --color-raised: #fffdf7;
+  --color-card: #ede7da;
+  --color-ink: #201d18;
+  --color-sub: #5b554b;
+  --color-hint: #6e675d;
+  --color-line: #dfd7c7;
+  --color-accent: #a8430b;
+  --color-good: #3f6b45;
+  --color-warn: #8a5a12;
+  --color-bad: #9b3a34;
+
+  /* Legacy semantic aliases kept pointed at the same palette. */
+  --color-background: var(--color-paper);
+  --color-foreground: var(--color-ink);
+  --color-card-foreground: var(--color-ink);
+  --color-popover: var(--color-raised);
+  --color-popover-foreground: var(--color-ink);
+  --color-primary: var(--color-ink);
+  --color-primary-foreground: var(--color-paper);
+  --color-secondary: var(--color-card);
+  --color-secondary-foreground: var(--color-ink);
+  --color-muted: var(--color-card);
+  --color-muted-foreground: var(--color-sub);
+  --color-accent-foreground: var(--color-raised);
+  --color-destructive: var(--color-bad);
+  --color-destructive-foreground: var(--color-raised);
+  --color-border: var(--color-line);
+  --color-input: var(--color-line);
+  --color-ring: var(--color-accent);
+  --color-success: var(--color-good);
+  --color-warning: var(--color-warn);
+  --color-info: var(--color-sub);
+
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-serif: Georgia, "Times New Roman", serif;
+  --font-mono: "Cascadia Mono", Consolas, "Courier New", monospace;
+
+  --radius-control: 7px;
+  --radius-card: 10px;
+  --radius-sheet: 18px;
 }
 
 .dark {
-  --color-background: #1A1A1A;
-  --color-foreground: #E8E4DE;
-  --color-card: #242424;
-  --color-card-foreground: #E8E4DE;
-  --color-popover: #2A2A2A;
-  --color-popover-foreground: #E8E4DE;
-  --color-primary: #FF8425;
-  --color-primary-foreground: #1A1A1A;
-  --color-secondary: #2E2E2E;
-  --color-secondary-foreground: #E8E4DE;
-  --color-muted: #2E2E2E;
-  --color-muted-foreground: #9E9A96;
-  --color-accent: #FF8425;
-  --color-accent-foreground: #1A1A1A;
-  --color-destructive: #CC7A7A;
-  --color-destructive-foreground: #1A1A1A;
-  --color-border: #333333;
-  --color-input: #333333;
-  --color-ring: #FF8425;
-  --color-success: #7DAA7D;
-  --color-warning: #D4A050;
-  --color-info: #FF8425;
+  --color-paper: #171512;
+  --color-surface: #1f1c18;
+  --color-raised: #26221d;
+  --color-card: #2b261f;
+  --color-ink: #f2ece0;
+  --color-sub: #c9c0b2;
+  --color-hint: #a79c8c;
+  --color-line: #3a342b;
+  --color-accent: #e07a3f;
+  --color-good: #8fb996;
+  --color-warn: #d9a85a;
+  --color-bad: #e08a80;
 }
 
-* { border-color: var(--color-border); }
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
 
-body {
-  background-color: var(--color-background);
-  color: var(--color-foreground);
-  font-feature-settings: "rlig" 1, "calt" 1;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  html {
+    color-scheme: light;
+    background-color: var(--color-paper);
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "rlig" 1, "calt" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button:not(:disabled),
+  [role="button"],
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line) transparent;
+  }
 }
 
 /* Safe area for mobile */
@@ -67,82 +117,101 @@ body {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* Glass card effect */
-.glass {
-  background-color: rgb(255 255 255 / 0.8);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgb(0 0 0 / 0.05);
+/* Thin scrollbars */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
 }
-
-.dark .glass {
-  background-color: rgb(36 36 36 / 0.8);
-  border: 1px solid rgb(255 255 255 / 0.08);
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
 }
-
-/* Custom scrollbar */
-.custom-scrollbar::-webkit-scrollbar { width: 4px; }
-.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgb(0 0 0 / 0.08);
+  background: var(--color-line);
   border-radius: 9999px;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgb(0 0 0 / 0.15);
-}
-.dark .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgb(255 255 255 / 0.1);
-}
-.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgb(255 255 255 / 0.2);
+  background: var(--color-hint);
 }
 
-/* Focus ring */
-*:focus-visible {
-  outline: 2px solid var(--color-ring);
-  outline-offset: 2px;
+/* Live dot: the only looping motion allowed at rest besides the active trace. */
+@keyframes live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
 }
 
-/* Animations */
-@keyframes pulse-soft {
-  0%, 100% { opacity: 0.6; }
-  50% { opacity: 1; }
+.live-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background-color: var(--color-accent);
+  animation: live-pulse 2.4s ease-in-out infinite;
 }
 
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
+.live-dot-idle {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background-color: var(--color-line);
 }
 
-.animate-float {
-  animation: float 4s ease-in-out infinite;
+/* Single thin amber trace for indeterminate work. */
+@keyframes trace-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(400%);
+  }
 }
 
-.animate-pulse-soft {
-  animation: pulse-soft 3s ease-in-out infinite;
+.trace-run {
+  animation: trace-slide 1.5s linear infinite;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Prevent zoom on input focus for mobile */
 @media screen and (max-width: 768px) {
-  input, select, textarea {
+  input,
+  select,
+  textarea {
     font-size: 16px !important;
   }
 }
 
-/* Reduced motion */
+/* Reduced motion: stop live dot, trace, and all decorative motion. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
-  .keep-motion {
-    animation-duration: inherit !important;
-    animation-iteration-count: inherit !important;
-  }
-}
 
-/* Selection */
-::selection {
-  background-color: var(--color-primary);
-  color: var(--color-primary-foreground);
+  .live-dot,
+  .trace-run {
+    animation: none !important;
+  }
+
+  .trace-run {
+    transform: none !important;
+    width: 35% !important;
+  }
 }

@@ -1,9 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback, startTransition } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Brain, Search, Clock, Star, Database, Loader, AlertCircle } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Brain, Search, Clock, Star, Database, Loader, AlertCircle, X } from "lucide-react";
 
 interface Memory {
   id: string;
@@ -51,7 +49,8 @@ export function MemoryExplorer() {
 
   useEffect(() => {
     if (isOpen) {
-      setTimeout(() => searchInputRef.current?.focus(), 100);
+      const t = setTimeout(() => searchInputRef.current?.focus(), 100);
+      return () => clearTimeout(t);
     }
   }, [isOpen]);
 
@@ -66,107 +65,105 @@ export function MemoryExplorer() {
 
   return (
     <div className="fixed left-4 top-20 z-50">
-      <motion.button
+      <button
         ref={triggerRef}
-        whileHover={{ scale: 1.05 }}
-        onClick={() => setIsOpen(!isOpen)}
-        className="p-3 rounded-xl bg-card/90 backdrop-blur-md border border-border shadow-lg"
+        onClick={() => (isOpen ? close() : setIsOpen(true))}
+        className="grid h-12 w-12 place-items-center rounded-[10px] border border-line bg-raised text-ink transition-colors hover:bg-card"
         aria-label={isOpen ? "Close memory explorer" : "Open memory explorer"}
         aria-expanded={isOpen}
       >
-        <Database className="w-5 h-5 text-primary" />
-      </motion.button>
+        <Database className="h-5 w-5 text-sub" aria-hidden="true" />
+      </button>
 
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, x: -20, scale: 0.95 }}
-            animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: -20, scale: 0.95 }}
-            onKeyDown={handleKeyDown}
-            className="absolute left-14 top-0 w-80 bg-card/95 backdrop-blur-lg border border-border rounded-2xl shadow-2xl overflow-hidden"
-            role="dialog"
-            aria-label="Memory explorer"
-          >
-            <div className="p-4 border-b border-border">
-              <div className="flex items-center gap-2 mb-3">
-                <Brain className="w-4 h-4 text-primary" />
-                <span className="text-sm font-semibold text-foreground">Memory Explorer</span>
+      {isOpen && (
+        <div
+          onKeyDown={handleKeyDown}
+          className="absolute left-14 top-0 w-[min(20rem,calc(100vw-5.5rem))] overflow-hidden rounded-[12px] border border-line bg-raised shadow-[0_4px_18px_rgba(32,29,24,0.12)]"
+          role="dialog"
+          aria-label="Memory explorer"
+        >
+          <div className="border-b border-line p-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Brain className="h-4 w-4 text-sub" aria-hidden="true" />
+                <span className="text-sm font-semibold text-ink">Memory Explorer</span>
               </div>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search memories..."
-                  className="w-full pl-9 pr-3 py-2 text-sm bg-muted rounded-xl border border-border outline-none focus:border-primary transition-colors text-foreground placeholder:text-muted-foreground/60"
-                />
-              </div>
+              <button
+                onClick={close}
+                aria-label="Close memory explorer"
+                className="grid h-9 w-9 place-items-center rounded-[7px] text-sub transition-colors hover:bg-card hover:text-ink"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
             </div>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-hint" aria-hidden="true" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search memories…"
+                aria-label="Search memories"
+                className="min-h-11 w-full rounded-[7px] border border-line bg-surface pl-9 pr-3 text-sm text-ink placeholder:text-hint"
+              />
+            </div>
+          </div>
 
-            <div className="max-h-80 overflow-y-auto p-2">
-              {loadingMemories && (
-                <div className="flex items-center justify-center py-6">
-                  <Loader className="w-5 h-5 text-muted-foreground animate-spin" />
-                </div>
-              )}
-              {!loadingMemories && loadError && (
-                <div className="text-center py-6">
-                  <AlertCircle className="w-6 h-6 text-destructive mx-auto mb-2" />
-                  <p className="text-xs text-muted-foreground mb-2">Failed to load memories</p>
-                  <button onClick={loadMemories} className="text-xs text-primary underline">Retry</button>
-                </div>
-              )}
-              {!loadingMemories && !loadError && filtered.length === 0 && (
-                <div className="text-center py-6">
-                  <p className="text-xs text-muted-foreground">{searchQuery ? "No matching memories" : "No memories yet"}</p>
-                </div>
-              )}
-              {filtered.map((memory, idx) => (
-                <motion.div
-                  key={memory.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: idx * 0.05 }}
-                  className="p-3 rounded-xl hover:bg-muted transition-colors cursor-pointer"
+          <div className="custom-scrollbar max-h-80 overflow-y-auto p-2">
+            {loadingMemories && (
+              <div className="flex items-center justify-center py-6">
+                <Loader className="h-5 w-5 text-hint" aria-hidden="true" />
+              </div>
+            )}
+            {!loadingMemories && loadError && (
+              <div className="py-6 text-center">
+                <AlertCircle className="mx-auto mb-2 h-6 w-6 text-bad" aria-hidden="true" />
+                <p className="mb-2 text-xs text-sub">Failed to load memories</p>
+                <button
+                  onClick={loadMemories}
+                  className="min-h-10 rounded-[7px] border border-line bg-surface px-3 text-xs font-medium text-ink hover:bg-card"
                 >
-                  <div className="flex items-start gap-3">
-                    <div className={cn(
-                      "w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0",
-                      memory.category === "action" ? "bg-[#7DAA7D]/20" :
-                      memory.category === "preference" ? "bg-[#FF8425]/20" : "bg-[#F86607]/20"
-                    )}>
-                      <Clock className={cn(
-                        "w-4 h-4",
-                        memory.category === "action" ? "text-success" :
-                        memory.category === "preference" ? "text-accent" : "text-primary"
-                      )} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-foreground truncate">{memory.text}</p>
-                      <div className="flex items-center gap-2 mt-1">
-                        <span className="text-[10px] text-muted-foreground">{memory.timestamp}</span>
-                        <div className="flex items-center gap-0.5">
-                          {Array.from({ length: Math.round(memory.importance * 5) }).map((_, i) => (
-                            <Star key={i} className="w-2.5 h-2.5 fill-[#D4A050] text-[#D4A050]" />
-                          ))}
-                        </div>
+                  Retry
+                </button>
+              </div>
+            )}
+            {!loadingMemories && !loadError && filtered.length === 0 && (
+              <div className="py-6 text-center">
+                <p className="text-xs text-sub">{searchQuery ? "No matching memories" : "No memories yet"}</p>
+              </div>
+            )}
+            {filtered.map((memory) => (
+              <div
+                key={memory.id}
+                className="cursor-pointer rounded-[7px] p-3 transition-colors hover:bg-card"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-[7px] border border-line bg-surface">
+                    <Clock className="h-4 w-4 text-sub" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm text-ink">{memory.text}</p>
+                    <div className="mt-1 flex items-center gap-2">
+                      <span className="font-mono text-[10px] text-hint">{memory.timestamp}</span>
+                      <div className="flex items-center gap-0.5" aria-hidden="true">
+                        {Array.from({ length: Math.round(memory.importance * 5) }).map((_, i) => (
+                          <Star key={i} className="h-2.5 w-2.5 fill-ink text-ink" />
+                        ))}
                       </div>
                     </div>
                   </div>
-                </motion.div>
-              ))}
-            </div>
+                </div>
+              </div>
+            ))}
+          </div>
 
-            <div className="p-3 border-t border-border flex justify-between text-[10px] text-muted-foreground uppercase tracking-wider">
-              <span>{filtered.length} memories</span>
-              <span>api: backend</span>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          <div className="flex items-center justify-between border-t border-line px-4 py-2.5 font-mono text-[10px] text-hint">
+            <span>{filtered.length} memories</span>
+            <span>api: backend</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

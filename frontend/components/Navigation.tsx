@@ -2,7 +2,6 @@
 
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { MessageSquare, Database, ListChecks, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -17,33 +16,35 @@ export function Navigation() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50">
-      <div className="flex items-center gap-1 px-3 py-2 bg-card/90 backdrop-blur-xl border border-border rounded-2xl shadow-lg">
+    <nav
+      aria-label="Primary"
+      className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2"
+    >
+      <div className="flex items-center gap-0.5 rounded-[12px] border border-line bg-raised px-1 py-1 shadow-[0_2px_12px_rgba(32,29,24,0.08)] sm:gap-1 sm:px-1.5">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = pathname === item.href;
           return (
-            <Link key={item.href} href={item.href} aria-label={item.label}>
-              <motion.div
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className={cn(
-                  "relative flex items-center gap-2 px-4 py-2 rounded-xl transition-colors",
-                  isActive
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                )}
-              >
-                <Icon className="w-4 h-4" />
-                <span className="text-xs font-medium hidden sm:block">{item.label}</span>
-                {isActive && (
-                  <motion.div
-                    layoutId="nav-active"
-                    className="absolute inset-0 bg-primary rounded-xl -z-10"
-                    transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                  />
-                )}
-              </motion.div>
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-label={item.label}
+              aria-current={isActive ? "page" : undefined}
+              className={cn(
+                "relative flex min-h-12 items-center gap-1.5 rounded-[7px] px-2.5 text-[11px] font-medium transition-colors sm:gap-2 sm:px-4 sm:text-[13px]",
+                isActive
+                  ? "bg-card text-ink"
+                  : "text-sub hover:bg-surface hover:text-ink"
+              )}
+            >
+              <Icon className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+              <span>{item.label}</span>
+              {isActive && (
+                <span
+                  className="absolute bottom-1 left-1/2 h-0.5 w-3 -translate-x-1/2 rounded-full bg-accent"
+                  aria-hidden="true"
+                />
+              )}
             </Link>
           );
         })}
