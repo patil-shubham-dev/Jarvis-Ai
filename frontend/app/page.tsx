@@ -9,6 +9,7 @@ import { ActionTimeline } from "@/components/ActionTimeline";
 import { AgentThoughtView } from "@/components/AgentThoughtView";
 import { ToolCallView } from "@/components/ToolCallView";
 import { useWS } from "@/hooks/WebSocketContext";
+import type { WSMessage } from "@/hooks/useWebSocket";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Send, Mic, Settings, MessageSquare, Zap,
@@ -52,7 +53,7 @@ function nextId() { return `msg_${++msgCounter}_${Date.now()}`; }
 
 export default function Home() {
   const router = useRouter();
-  const { socket, isConnected, messages, timelineSteps, send, clearMessages, pendingCount } = useWS();
+  const { socket, isConnected, hasConnected, timelineSteps, send, subscribe, clearMessages, pendingCount } = useWS();
   const [displayMessages, setDisplayMessages] = useState<DisplayMessage[]>([]);
   const [input, setInput] = useState("");
   const [state, setState] = useState<"idle" | "thinking" | "listening" | "speaking">("idle");
@@ -63,13 +64,11 @@ export default function Home() {
   const [showScrollBtn, setShowScrollBtn] = useState(false);
   const [streamMetrics, setStreamMetrics] = useState<StreamMetrics>({ tokenCount: 0, elapsedSeconds: 0 });
   const [lastSentText, setLastSentText] = useState("");
-  const [showReconnecting, setShowReconnecting] = useState(false);
+  const showReconnecting = !isConnected && hasConnected;
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const processingRef = useRef<Set<string>>(new Set());
   const streamBufferRef = useRef<string>("");
   const streamTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const wasConnectedRef = useRef(true);
 
   const scrollToBottom = useCallback((force = false) => {
     if (scrollRef.current) {
@@ -81,7 +80,7 @@ export default function Home() {
     }
   }, []);
 
-  useEffect(() => { scrollToBottom(); }, [displayMessages]);
+  useEffect(() => { scrollToBottom(); }, [displayMessages, scrollToBottom]);
 
   const handleScroll = useCallback(() => {
     if (scrollRef.current) {
@@ -109,27 +108,7 @@ export default function Home() {
     }
   }, []);
 
-  // Track reconnection state
-  useEffect(() => {
-    if (isConnected) {
-      wasConnectedRef.current = true;
-      setShowReconnecting(false);
-    } else if (wasConnectedRef.current) {
-      // Only show reconnecting if we were previously connected
-      setShowReconnecting(true);
-    }
-  }, [isConnected]);
-
-  useEffect(() => {
-    if (messages.length === 0) return;
-    const lastMsg = messages[messages.length - 1];
-    const msgKey = `${lastMsg.type}_${lastMsg.content}_${messages.length}`;
-    if (processingRef.current.has(msgKey)) return;
-    processingRef.current.add(msgKey);
-    if (processingRef.current.size > 200) {
-      processingRef.current = new Set([...processingRef.current].slice(-100));
-    }
-
+  const handleSocketMessage = useCallback((lastMsg: WSMessage) => {
     switch (lastMsg.type) {
       case "user_message":
         setDisplayMessages((prev) => [
@@ -154,14 +133,19 @@ export default function Home() {
         setState("thinking");
         break;
 
-      case "tool":
-        if (lastMsg.tool) {
+      case "tool": {
+        const tool = lastMsg.tool;
+        if (tool) {
+          const toolStatus: ToolCall["status"] =
+            lastMsg.status === "pending" || lastMsg.status === "running" || lastMsg.status === "failed"
+              ? lastMsg.status
+              : "success";
           setToolCalls((prev) => [
             ...prev,
             {
               id: `tool_${Date.now()}`,
-              tool: lastMsg.tool,
-              status: lastMsg.status || "success",
+              tool,
+              status: toolStatus,
               args: lastMsg.args ? JSON.stringify(lastMsg.args).slice(0, 100) : undefined,
               result: lastMsg.result ? String(lastMsg.result).slice(0, 100) : undefined,
               duration_ms: lastMsg.duration_ms,
@@ -169,6 +153,7 @@ export default function Home() {
           ]);
         }
         break;
+      }
 
       case "stream_token": {
         const token = lastMsg.content || "";
@@ -193,15 +178,15 @@ export default function Home() {
         streamBufferRef.current = "";
         setStreamMetrics({ tokenCount: 0, elapsedSeconds: 0 });
         startStreamTimer();
-        const hasAssistant = displayMessages.some(m => m.isStreaming);
-        if (!hasAssistant) {
-          setDisplayMessages((prev) => [
+        setDisplayMessages((prev) => {
+          if (prev.some((m) => m.isStreaming)) return prev;
+          return [
             ...prev,
             { id: nextId(), role: "assistant", content: "", isStreaming: true, timestamp: lastMsg.timestamp },
-          ]);
-        }
+          ];
+        });
         setState("speaking");
-        if (!isChatOpen) setIsChatOpen(true);
+        setIsChatOpen(true);
         break;
       }
 
@@ -233,40 +218,38 @@ export default function Home() {
             { id: nextId(), role: "assistant", content: lastMsg.content ?? "", timestamp: lastMsg.timestamp },
           ]);
           setState("speaking");
-          if (!isChatOpen) setIsChatOpen(true);
+          setIsChatOpen(true);
           setTimeout(() => { setState("idle"); setShowTimeline(false); }, 1500);
         }
         break;
 
       case "error": {
         stopStreamTimer();
-        // If there's an active streaming message, attach error to it
-        const lastDisplay = displayMessages[displayMessages.length - 1];
-        if (lastDisplay?.isStreaming) {
-          setDisplayMessages((prev) => {
+        setDisplayMessages((prev) => {
+          const lastDisplay = prev[prev.length - 1];
+          if (lastDisplay?.isStreaming) {
             const updated = [...prev];
             const last = updated[updated.length - 1];
-            if (last.isStreaming) {
-              updated[updated.length - 1] = {
-                ...last,
-                isStreaming: false,
-                error: lastMsg.content || "Stream failed",
-              };
-            }
+            updated[updated.length - 1] = {
+              ...last,
+              isStreaming: false,
+              error: lastMsg.content || "Stream failed",
+            };
             return updated;
-          });
-        } else {
-          setDisplayMessages((prev) => [
+          }
+          return [
             ...prev,
             { id: nextId(), role: "system", content: "", error: lastMsg.content || "An error occurred" },
-          ]);
-        }
+          ];
+        });
         setState("idle");
         setShowTimeline(false);
         break;
       }
     }
-  }, [messages, isChatOpen, displayMessages, startStreamTimer, stopStreamTimer]);
+  }, [startStreamTimer, stopStreamTimer]);
+
+  useEffect(() => subscribe(handleSocketMessage), [subscribe, handleSocketMessage]);
 
   // Cleanup timer on unmount
   useEffect(() => {

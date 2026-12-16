@@ -2,10 +2,36 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 
+export interface PlanStepPayload {
+  id?: string;
+  description?: string;
+  step?: string;
+}
+
 export interface WSMessage {
   type: string;
   content?: string;
-  [key: string]: any;
+  timestamp?: string;
+  done?: boolean;
+  agent?: string;
+  tool?: string;
+  status?: string;
+  args?: unknown;
+  result?: unknown;
+  duration_ms?: number;
+  step_id?: string;
+  steps?: PlanStepPayload[];
+  [key: string]: unknown;
+}
+
+export type WSMessageListener = (message: WSMessage) => void;
+
+export interface WSOutgoingMessage {
+  text?: string;
+  action?: string;
+  api_key?: string;
+  model?: string;
+  [key: string]: unknown;
 }
 
 export interface TimelineStep {
@@ -18,9 +44,11 @@ export interface TimelineStep {
 interface UseWebSocketReturn {
   socket: WebSocket | null;
   isConnected: boolean;
+  hasConnected: boolean;
   messages: WSMessage[];
   timelineSteps: TimelineStep[];
-  send: (data: any) => void;
+  send: (data: WSOutgoingMessage) => void;
+  subscribe: (listener: WSMessageListener) => () => void;
   clearMessages: () => void;
   refreshCreds: () => void;
   pendingCount: number;
@@ -49,14 +77,17 @@ function getStoredCreds(): { apiKey: string; model: string } {
 export function useWebSocket(url: string = "ws://localhost:8000/ws/chat"): UseWebSocketReturn {
   const [socket, setSocket] = useState<WebSocket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
+  const [hasConnected, setHasConnected] = useState(false);
   const [messages, setMessages] = useState<WSMessage[]>([]);
   const [timelineSteps, setTimelineSteps] = useState<TimelineStep[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
   const wsRef = useRef<WebSocket | null>(null);
-  const reconnectTimer = useRef<ReturnType<typeof setTimeout>>(undefined as never);
+  const reconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const connectRef = useRef<() => void>(() => {});
+  const listenersRef = useRef<Set<WSMessageListener>>(new Set());
   const retryCount = useRef(0);
   const mountedRef = useRef(true);
-  const pendingMessages = useRef<any[]>([]);
+  const pendingMessages = useRef<WSOutgoingMessage[]>([]);
 
   const connect = useCallback(() => {
     if (wsRef.current?.readyState === WebSocket.OPEN) return;
@@ -70,6 +101,7 @@ export function useWebSocket(url: string = "ws://localhost:8000/ws/chat"): UseWe
       if (!mountedRef.current) { ws.close(); return; }
       retryCount.current = 0;
       setIsConnected(true);
+      setHasConnected(true);
       wsRef.current = ws;
       setSocket(ws);
       setPendingCount(0);
@@ -82,7 +114,7 @@ export function useWebSocket(url: string = "ws://localhost:8000/ws/chat"): UseWe
 
       while (pendingMessages.current.length > 0) {
         const msg = pendingMessages.current.shift();
-        ws.send(JSON.stringify(msg));
+        if (msg) ws.send(JSON.stringify(msg));
       }
       setPendingCount(0);
     };
@@ -90,7 +122,7 @@ export function useWebSocket(url: string = "ws://localhost:8000/ws/chat"): UseWe
     ws.onmessage = (event) => {
       if (!mountedRef.current) return;
       try {
-        const data = JSON.parse(event.data);
+        const data = JSON.parse(event.data) as WSMessage;
         if (data.type === "pong") return;
 
         setMessages((prev) => {
@@ -100,9 +132,9 @@ export function useWebSocket(url: string = "ws://localhost:8000/ws/chat"): UseWe
             : updated;
         });
 
-        if (data.type === "plan" && data.steps) {
+        if (data.type === "plan" && Array.isArray(data.steps)) {
           setTimelineSteps(
-            data.steps.map((s: any, i: number) => ({
+            data.steps.map((s, i) => ({
               id: s.id || `step_${i}`,
               description: s.description || s.step || `Step ${i + 1}`,
               status: "pending" as const,
@@ -121,6 +153,14 @@ export function useWebSocket(url: string = "ws://localhost:8000/ws/chat"): UseWe
             )
           );
         }
+
+        for (const listener of listenersRef.current) {
+          try {
+            listener(data);
+          } catch (listenerError) {
+            console.error("[WS] Message listener error:", listenerError);
+          }
+        }
       } catch (e) {
         if (mountedRef.current) console.error("[WS] Parse error:", e);
       }
@@ -135,13 +175,14 @@ export function useWebSocket(url: string = "ws://localhost:8000/ws/chat"): UseWe
 
       const delay = jitter(Math.min(BASE_RECONNECT_DELAY * Math.pow(2, currentRetry), MAX_RECONNECT_DELAY));
       retryCount.current = currentRetry + 1;
-      reconnectTimer.current = setTimeout(connect, delay);
+      reconnectTimer.current = setTimeout(() => connectRef.current(), delay);
     };
 
     ws.onerror = () => { ws.close(); };
   }, [url]);
 
   useEffect(() => {
+    connectRef.current = connect;
     mountedRef.current = true;
     connect();
     return () => {
@@ -163,9 +204,9 @@ export function useWebSocket(url: string = "ws://localhost:8000/ws/chat"): UseWe
     };
   }, [connect]);
 
-  const send = useCallback((data: any) => {
+  const send = useCallback((data: WSOutgoingMessage) => {
     const { apiKey, model } = getStoredCreds();
-    const payload = { ...data };
+    const payload: WSOutgoingMessage = { ...data };
     if (apiKey) payload.api_key = apiKey;
     if (model) payload.model = model;
 
@@ -175,6 +216,13 @@ export function useWebSocket(url: string = "ws://localhost:8000/ws/chat"): UseWe
       pendingMessages.current.push(payload);
       setPendingCount(pendingMessages.current.length);
     }
+  }, []);
+
+  const subscribe = useCallback((listener: WSMessageListener) => {
+    listenersRef.current.add(listener);
+    return () => {
+      listenersRef.current.delete(listener);
+    };
   }, []);
 
   const clearMessages = useCallback(() => {
@@ -187,5 +235,16 @@ export function useWebSocket(url: string = "ws://localhost:8000/ws/chat"): UseWe
     getStoredCreds();
   }, []);
 
-  return { socket, isConnected, messages, timelineSteps, send, clearMessages, refreshCreds, pendingCount };
+  return {
+    socket,
+    isConnected,
+    hasConnected,
+    messages,
+    timelineSteps,
+    send,
+    subscribe,
+    clearMessages,
+    refreshCreds,
+    pendingCount,
+  };
 }

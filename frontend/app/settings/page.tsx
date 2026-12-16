@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Settings, Key, Globe, Smartphone, Save,
@@ -12,19 +12,20 @@ import { AIProviderCard } from "@/components/AIProviderCard";
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 interface ProviderInfo { id: string; name: string; }
+interface ModelInfo { id: string; name: string; provider: string; }
 
 export default function SettingsPage() {
   const [activeSection, setActiveSection] = useState("api");
   const [saved, setSaved] = useState(false);
   const [apiKey, setApiKey] = useState(() => { try { return sessionStorage.getItem("jarvis_api_key") || ""; } catch { return ""; } });
-  const [detectedProvider, setDetectedProvider] = useState<ProviderInfo | null>(() => {
+  const [detectedProvider] = useState<ProviderInfo | null>(() => {
     try {
       const p = sessionStorage.getItem("jarvis_provider");
       if (p && p !== "null") return { id: p, name: p.charAt(0).toUpperCase() + p.slice(1) };
     } catch {}
     return null;
   });
-  const [models, setModels] = useState<any[]>([]);
+  const [models, setModels] = useState<ModelInfo[]>([]);
   const [selectedModel, setSelectedModel] = useState(() => { try { return sessionStorage.getItem("jarvis_model") || ""; } catch { return ""; } });
 
   const defaultSettings = {

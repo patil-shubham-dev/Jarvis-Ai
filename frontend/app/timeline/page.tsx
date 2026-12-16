@@ -2,9 +2,10 @@
 
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ListChecks, CheckCircle, Circle, Loader, XCircle, ArrowRight } from "lucide-react";
+import { ListChecks, CheckCircle, Circle, Loader, XCircle, ArrowRight, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useWS } from "@/hooks/WebSocketContext";
+import type { WSMessage } from "@/hooks/useWebSocket";
 
 interface TimelineEntry {
   id: string;
@@ -16,29 +17,50 @@ interface TimelineEntry {
   duration_ms?: number;
 }
 
-function toEntry(s: any): TimelineEntry {
+interface RawTimelineItem {
+  id?: string;
+  type?: TimelineEntry["type"];
+  description?: string;
+  status?: string;
+  timestamp?: string;
+  agent?: string;
+  duration_ms?: number;
+}
+
+function normalizeStatus(status: unknown, fallback: TimelineEntry["status"] = "pending"): TimelineEntry["status"] {
+  return status === "pending" || status === "running" || status === "success" || status === "failed"
+    ? status
+    : fallback;
+}
+
+function toEntry(s: RawTimelineItem): TimelineEntry {
   return {
-    id: s.id,
+    id: s.id || "",
     type: s.type || "step",
-    description: s.description || s.step || s.content || "",
-    status: s.status || "pending",
+    description: s.description || "",
+    status: normalizeStatus(s.status),
     timestamp: s.timestamp || "",
     agent: s.agent,
     duration_ms: s.duration_ms,
   };
 }
 
-function wsToTimeline(messages: any[]): TimelineEntry[] {
+function wsToTimeline(messages: WSMessage[]): TimelineEntry[] {
   const result: TimelineEntry[] = [];
   for (const m of messages) {
-    if (m.type === "plan" && m.steps) {
-      m.steps.forEach((s: any, i: number) => {
-        result.push(toEntry({ ...s, id: s.id || `step_${i}`, timestamp: m.timestamp, type: "step" }));
+    if (m.type === "plan" && Array.isArray(m.steps)) {
+      m.steps.forEach((s, i: number) => {
+        result.push(toEntry({
+          id: s.id || `step_${i}`,
+          description: s.description || s.step || "",
+          timestamp: m.timestamp,
+          type: "step",
+        }));
       });
     } else if (m.type === "thought") {
       result.push(toEntry({ id: `thought_${result.length}`, description: m.content, agent: m.agent || "orchestrator", status: "success", timestamp: m.timestamp, type: "thought" }));
     } else if (m.type === "tool") {
-      result.push(toEntry({ id: `tool_${result.length}`, description: `${m.tool}${m.args ? `(${String(m.args).slice(0, 60)})` : ""}`, agent: "executor", status: m.status || "success", timestamp: m.timestamp, duration_ms: m.duration_ms, type: "tool" }));
+      result.push(toEntry({ id: `tool_${result.length}`, description: `${m.tool}${m.args ? `(${String(m.args).slice(0, 60)})` : ""}`, agent: "executor", status: normalizeStatus(m.status, "success"), timestamp: m.timestamp, duration_ms: m.duration_ms, type: "tool" }));
     } else if (m.type === "step_started") {
       result.push(toEntry({ id: m.step_id, description: m.content || "Step started", status: "running", timestamp: m.timestamp, type: "step" }));
     } else if (m.type === "step_completed") {
@@ -52,7 +74,7 @@ function wsToTimeline(messages: any[]): TimelineEntry[] {
   return result;
 }
 
-const typeConfig: Record<string, { icon: any; color: string; bg: string }> = {
+const typeConfig: Record<string, { icon: LucideIcon; color: string; bg: string }> = {
   plan: { icon: ListChecks, color: "text-[#F86607]", bg: "bg-[#F86607]/10" },
   step: { icon: ArrowRight, color: "text-primary", bg: "bg-primary/10" },
   tool: { icon: Loader, color: "text-success", bg: "bg-success/10" },
@@ -60,7 +82,7 @@ const typeConfig: Record<string, { icon: any; color: string; bg: string }> = {
   message: { icon: CheckCircle, color: "text-[#F86607]", bg: "bg-[#F86607]/10" },
 };
 
-const statusIcons: Record<string, any> = {
+const statusIcons: Record<TimelineEntry["status"], LucideIcon> = {
   pending: Circle,
   running: Loader,
   success: CheckCircle,

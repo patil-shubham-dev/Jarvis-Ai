@@ -1,14 +1,22 @@
 "use client";
 
 import React, { createContext, useContext, type ReactNode } from "react";
-import { useWebSocket, type WSMessage, type TimelineStep } from "@/hooks/useWebSocket";
+import {
+  useWebSocket,
+  type WSMessage,
+  type WSMessageListener,
+  type WSOutgoingMessage,
+  type TimelineStep,
+} from "@/hooks/useWebSocket";
 
 interface WebSocketContextValue {
   socket: WebSocket | null;
   isConnected: boolean;
+  hasConnected: boolean;
   messages: WSMessage[];
   timelineSteps: TimelineStep[];
-  send: (data: any) => void;
+  send: (data: WSOutgoingMessage) => void;
+  subscribe: (listener: WSMessageListener) => () => void;
   clearMessages: () => void;
   refreshCreds: () => void;
   pendingCount: number;

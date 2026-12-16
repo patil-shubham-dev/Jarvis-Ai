@@ -14,6 +14,19 @@ interface MemoryEntry {
   module: string;
 }
 
+interface MemoryApiEntry {
+  id?: string;
+  text?: string;
+  timestamp?: string;
+  category?: string;
+  importance?: number;
+  module?: string;
+}
+
+interface MemoryApiResponse {
+  memories?: MemoryApiEntry[];
+}
+
 const categories = ["all", "conversation", "action", "preference", "task", "meeting"];
 
 export default function MemoryPage() {
@@ -21,24 +34,41 @@ export default function MemoryPage() {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [memories, setMemories] = useState<MemoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    setLoading(true);
-    fetch(`/api/memories${searchQuery ? `?query=${encodeURIComponent(searchQuery)}` : ""}`)
-      .then((r) => r.json())
+    const controller = new AbortController();
+    let cancelled = false;
+
+    fetch(`/api/memories${searchQuery ? `?query=${encodeURIComponent(searchQuery)}` : ""}`, {
+      signal: controller.signal,
+    })
+      .then((r) => r.json() as Promise<MemoryApiResponse>)
       .then((data) => {
-        setMemories((data.memories || []).map((m: any) => ({
-          ...m,
+        if (cancelled) return;
+        setMemories((data.memories || []).map((m, idx): MemoryEntry => ({
+          id: m.id ?? `memory_${idx}_${m.timestamp ?? ""}`,
+          text: m.text ?? "",
+          timestamp: m.timestamp ?? "",
+          category: m.category ?? "conversation",
           importance: m.importance ?? 0.5,
           module: m.module || "chat",
         })));
       })
       .catch((err) => {
+        if (cancelled) return;
         console.error("Failed to fetch memories:", err);
         setMemories([]);
       })
-      .finally(() => setLoading(false));
-  }, [searchQuery]);
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [searchQuery, reloadKey]);
 
   const filtered = memories.filter((m) => {
     const matchesCategory = selectedCategory === "all" || m.category === selectedCategory;
@@ -67,10 +97,10 @@ export default function MemoryPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={() => setSearchQuery("")} className="p-2 rounded-xl hover:bg-muted transition-colors" title="Refresh">
+            <button onClick={() => { setLoading(true); setReloadKey((n) => n + 1); }} className="p-2 rounded-xl hover:bg-muted transition-colors" title="Refresh">
               <RefreshCw className="w-4 h-4 text-muted-foreground" />
             </button>
-            <button onClick={() => { setMemories([]); setSearchQuery(""); }} className="p-2 rounded-xl hover:bg-muted transition-colors" title="Clear">
+            <button onClick={() => { setLoading(true); setMemories([]); setSearchQuery(""); setReloadKey((n) => n + 1); }} className="p-2 rounded-xl hover:bg-muted transition-colors" title="Clear">
               <Trash2 className="w-4 h-4 text-muted-foreground" />
             </button>
           </div>
@@ -81,7 +111,7 @@ export default function MemoryPage() {
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => { setLoading(true); setSearchQuery(e.target.value); }}
             placeholder="Search all memories..."
             className="w-full pl-12 pr-4 py-3 bg-card rounded-2xl border border-border outline-none focus:border-primary focus:bg-card transition-all text-sm text-foreground placeholder:text-muted-foreground/60"
           />

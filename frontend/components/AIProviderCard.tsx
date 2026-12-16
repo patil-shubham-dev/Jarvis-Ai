@@ -6,11 +6,20 @@ import { cn } from "@/lib/utils";
 import {
   Key, Eye, EyeOff, Search, ChevronDown, Sparkles,
   RefreshCw, CheckCircle, AlertCircle, Zap, XCircle,
-  Loader, Wifi, WifiOff, Server, Shield, ArrowRight,
+  Loader, Wifi, Server, Shield, ArrowRight,
   Globe, Bot,
 } from "lucide-react";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+async function fetchBackendHealth(): Promise<boolean> {
+  try {
+    const resp = await fetch(`${API_BASE}/api/health`);
+    return resp.ok;
+  } catch {
+    return false;
+  }
+}
 
 interface ModelInfo { id: string; name: string; provider: string; }
 interface ProviderInfo { id: string; name: string; }
@@ -93,26 +102,20 @@ export function AIProviderCard({
   const [testStatus, setTestStatus] = useState<"idle" | "testing" | "success" | "error">("idle");
   const [testMessage, setTestMessage] = useState("");
   const [testElapsed, setTestElapsed] = useState(0);
-  const [connectionStatus, setConnectionStatus] = useState<"disconnected" | "connecting" | "connected" | "error">("disconnected");
+  const [connectionStatus, setConnectionStatus] = useState<"disconnected" | "connecting" | "connected" | "error">("connecting");
   const [localModels, setLocalModels] = useState<ModelInfo[]>([]);
-  const [currentStep, setCurrentStep] = useState<Step>("connect");
 
   const modelDropdownRef = useRef<HTMLDivElement>(null);
   const detectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const effectiveModels = models.length > 0 ? models : localModels;
   const providerMeta = detectedProvider ? PROVIDER_BRANDING[detectedProvider.id] : null;
-
-  // ─── Derive current step ─────────────────────────────────
-  useEffect(() => {
-    if (connectionStatus === "connected" && apiKey && detectedProvider) {
-      setCurrentStep("ready");
-    } else if (connectionStatus === "connected") {
-      setCurrentStep("key");
-    } else {
-      setCurrentStep("connect");
-    }
-  }, [connectionStatus, apiKey, detectedProvider]);
+  const currentStep: Step =
+    connectionStatus === "connected" && apiKey && detectedProvider
+      ? "ready"
+      : connectionStatus === "connected"
+      ? "key"
+      : "connect";
 
   // ─── Click outside to close dropdown ─────────────────────
   useEffect(() => {
@@ -125,19 +128,21 @@ export function AIProviderCard({
     return () => document.removeEventListener("mousedown", h);
   }, []);
 
-  useEffect(() => { checkConnection(); }, []);
-
   // ─── Connection check ────────────────────────────────────
-  const checkConnection = async () => {
-    setConnectionStatus("connecting");
-    try {
-      const resp = await fetch(`${API_BASE}/api/health`);
-      if (resp.ok) setConnectionStatus("connected");
-      else setConnectionStatus("error");
-    } catch {
-      setConnectionStatus("error");
-    }
-  };
+  const checkConnection = useCallback(async () => {
+    const ok = await fetchBackendHealth();
+    setConnectionStatus(ok ? "connected" : "error");
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchBackendHealth().then((ok) => {
+      if (!cancelled) setConnectionStatus(ok ? "connected" : "error");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // ─── Fetch models from backend ───────────────────────────
   const fetchModels = useCallback(async (key: string, provider: string) => {
@@ -288,7 +293,7 @@ export function AIProviderCard({
         {connectionStatus === "error" && (
           <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-4">
             <button
-              onClick={checkConnection}
+              onClick={() => { setConnectionStatus("connecting"); void checkConnection(); }}
               className="px-5 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-medium hover:opacity-90 transition-all shadow-sm flex items-center gap-2"
             >
               <RefreshCw className="w-4 h-4" />
