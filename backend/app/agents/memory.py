@@ -1,12 +1,14 @@
 from typing import Dict, Any
 from app.database.vector_db import VectorDB
+from app.knowledge.base import KnowledgeSource, KnowledgeSourceStatus
 import logging
 
 logger = logging.getLogger(__name__)
 
 class MemoryAgent:
-    def __init__(self, db: VectorDB):
+    def __init__(self, db: VectorDB, knowledge_source: KnowledgeSource | None = None):
         self.db = db
+        self.knowledge_source = knowledge_source
 
     async def retrieve_context(self, query: str, limit: int = 5) -> str:
         results = await self.db.search_conversations_async(query, n_results=limit)
@@ -34,3 +36,17 @@ class MemoryAgent:
                 context_parts.append(doc)
 
         return "\n".join(context_parts)
+
+    async def search_external_knowledge(self, query: str, limit: int = 5) -> str:
+        if not self.knowledge_source or self.knowledge_source.status != KnowledgeSourceStatus.READY:
+            return ""
+        try:
+            items = await self.knowledge_source.search(query, limit=limit)
+            return "\n".join(
+                f"[{item.source}/{item.category}] {item.title}: {item.text}"
+                for item in items
+                if item.text and item.sensitivity != "secret"
+            )
+        except Exception as exc:
+            logger.warning("External knowledge lookup failed: %s", exc)
+            return ""

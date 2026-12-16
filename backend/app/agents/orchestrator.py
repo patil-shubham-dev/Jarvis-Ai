@@ -11,14 +11,15 @@ from app.agents.conversation import ConversationAgent
 from app.agents.planner import PlannerAgent
 from app.agents.memory import MemoryAgent
 from app.database.vector_db import VectorDB
+from app.knowledge.base import KnowledgeSource
 
 logger = logging.getLogger(__name__)
 
 class AgentOrchestrator(BaseAgent):
-    def __init__(self, db: VectorDB = None):
+    def __init__(self, db: VectorDB = None, knowledge_source: KnowledgeSource = None):
         super().__init__("orchestrator")
         self.db = db or VectorDB()
-        self.memory_agent = MemoryAgent(self.db)
+        self.memory_agent = MemoryAgent(self.db, knowledge_source)
         self.conversation_agent = ConversationAgent()
         self.planner_agent = PlannerAgent()
         self._event_handlers: Dict[str, List[Callable]] = {}
@@ -120,7 +121,12 @@ class AgentOrchestrator(BaseAgent):
                 goal=text,
                 steps=[
                     PlanStep(id=s.id, description=s.description,
-                             action_type=s.action_type, params=s.params)
+                             action_type=s.action_type, params=s.params,
+                             risk_class=s.risk_class,
+                             requires_approval=s.requires_approval,
+                             reversible=s.reversible,
+                             expected_result=s.expected_result,
+                             verification_method=s.verification_method)
                     for s in task_plan.steps
                 ]
             )
@@ -162,6 +168,8 @@ class AgentOrchestrator(BaseAgent):
                 result = await self._execute_step(step)
                 step.status = "completed" if result.get("success") else "failed"
                 step.result = result.get("output")
+                step.verification = result.get("verification", "not_started")
+                step.simulated = result.get("simulated", False)
                 if not result.get("success"):
                     step.error = result.get("error")
             except Exception as e:
@@ -207,14 +215,28 @@ class AgentOrchestrator(BaseAgent):
         tool_name = step.action_type
         if tool_name in ["android_intent", "app_launch", "device_control"]:
             tool_name = "android_bridge"
+        elif tool_name == "android_workflow":
+            tool_name = "android_bridge"
         elif tool_name == "reasoning":
-            return {"success": True, "output": step.description}
+            return {
+                "success": True,
+                "output": step.description,
+                "verification": "passed",
+                "simulated": False,
+            }
 
         try:
             result = await registry.execute(tool_name, step.params)
-            return {"success": True, "output": str(result)}
+            if isinstance(result, dict):
+                return result
+            return {"success": True, "output": str(result), "verification": "unavailable"}
         except KeyError:
-            return {"success": True, "output": f"Simulated: {step.description}"}
+            return {
+                "success": False,
+                "error": f"Tool '{tool_name}' is not registered; Jarvis did not execute the step",
+                "verification": "unavailable",
+                "simulated": True,
+            }
         except Exception as e:
             return {"success": False, "error": str(e)}
 
@@ -236,12 +258,15 @@ class AgentOrchestrator(BaseAgent):
 
         recent = await self.memory_agent.retrieve_context(text, limit=config.memory.top_k_recent)
         semantic = await self.memory_agent.search_knowledge(text, limit=config.memory.top_k_semantic)
+        external = await self.memory_agent.search_external_knowledge(text, limit=config.memory.top_k_semantic)
 
         context_parts = []
         if recent:
             context_parts.append("--- Recent ---\n" + recent)
         if semantic:
             context_parts.append("--- Knowledge ---\n" + semantic)
+        if external:
+            context_parts.append("--- Approved Notion Knowledge ---\n" + external)
 
         result = "\n\n".join(context_parts)
 

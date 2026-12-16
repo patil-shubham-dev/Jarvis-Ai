@@ -23,6 +23,22 @@ class MemoryConfig:
 
 
 @dataclass
+class NotionConfig:
+    endpoint: str = os.getenv("NOTION_MCP_ENDPOINT", "")
+    token: str = os.getenv("NOTION_MCP_TOKEN", "")
+    allowed_page_ids: list[str] = field(default_factory=lambda: _csv_env("NOTION_MCP_PAGE_IDS"))
+    allowed_database_ids: list[str] = field(default_factory=lambda: _csv_env("NOTION_MCP_DATABASE_IDS"))
+    allow_writes: bool = os.getenv("NOTION_MCP_ALLOW_WRITES", "false").lower() == "true"
+    search_tool: str = os.getenv("NOTION_MCP_SEARCH_TOOL", "notion-search")
+    get_tool: str = os.getenv("NOTION_MCP_GET_TOOL", "notion-fetch")
+    preview_write_tool: str = os.getenv("NOTION_MCP_PREVIEW_WRITE_TOOL", "notion-preview-write")
+
+
+def _csv_env(name: str) -> list[str]:
+    return [item.strip() for item in os.getenv(name, "").split(",") if item.strip()]
+
+
+@dataclass
 class AppConfig:
     app_name: str = "Jarvis AI OS Backend"
     debug: bool = False
@@ -36,9 +52,11 @@ class AppConfig:
     ws_ping_interval: int = 30
     max_history: int = 50
     log_level: str = os.getenv("LOG_LEVEL", "INFO")
+    android_bridge_token: str = os.getenv("ANDROID_BRIDGE_TOKEN", "")
 
     models: ModelConfig = field(default_factory=ModelConfig)
     memory: MemoryConfig = field(default_factory=MemoryConfig)
+    notion: NotionConfig = field(default_factory=NotionConfig)
 
     ALLOWED_PROXY_DOMAINS: list[str] = field(
         default_factory=lambda: [
