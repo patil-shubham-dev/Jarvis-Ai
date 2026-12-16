@@ -1,6 +1,6 @@
 # JARVIS AI — Complete Setup Guide
 
-This guide walks you through every step to get Jarvis AI running professionally on your Android device.
+This guide walks you through every step to get Jarvis AI running on your Android device. For the intended product behavior, see [Product Vision](PRODUCT_VISION.md).
 
 ---
 
@@ -147,7 +147,18 @@ Toggle **Overlay** to show a floating Jarvis bubble on your home screen for quic
 1. Swipe left on the chat screen to open the **Sidebar**.
 2. Tap **Memory Dashboard** to see Jarvis's 16 intelligence modules.
 3. Each module stores different aspects of your data (identity, social graph, preferences, etc.).
-4. All data is stored locally on your device.
+4. Local memory is encrypted and remains the default private store.
+
+## Step 8: Connect Notion MCP (Optional)
+
+Notion is an optional, user-managed knowledge source for company information, products, FAQs, preferences, and notes. It is not required for Android automation.
+
+1. Connect your approved Notion MCP server using the MCP configuration supported by your environment.
+2. Grant Jarvis access only to the pages or databases it needs.
+3. Start with read-only access and test search and retrieval.
+4. Review any proposed durable update before allowing Jarvis to write it.
+
+Jarvis must never receive unrestricted workspace access, store MCP credentials in prompts or logs, or copy private Instagram messages into Notion unless you explicitly request it.
 
 ---
 
@@ -232,9 +243,9 @@ To view your memory modules:
 
 ## Next Steps
 
-1. **Explore Device Automation:** Ask Jarvis to "Open WhatsApp" or "Search for restaurants near me".
-2. **Build Your Memory:** Interact regularly so Jarvis learns your preferences and patterns.
-3. **Customize Your Prompt:** Edit the system prompt in `CommunicationAgent.kt` to personalize Jarvis's behavior.
+1. **Explore Device Automation:** Ask Jarvis to open an app, search, summarize, or prepare a task.
+2. **Test a multi-step workflow:** Ask Jarvis to inspect a supported inbox and summarize relevant items without sending anything.
+3. **Build Your Memory:** Review and correct saved preferences so Jarvis learns safely.
 4. **Contribute:** If you find bugs or have feature ideas, open an issue on GitHub.
 
 ---

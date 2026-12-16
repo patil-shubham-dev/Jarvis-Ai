@@ -1,47 +1,64 @@
-# Jarvis AI System Reference
+# Jarvis System Reference
 
-This document provides a technical overview of the Jarvis AI architecture, components, and communication protocols.
+Status: current system model aligned with the product vision
+Last updated: 2026-12-15
 
-## Architecture Overview
+Jarvis is an Android-first personal operating assistant. The Android app is the primary task interface and execution environment. The backend and web client provide provider access, orchestration support, memory services, monitoring, and configuration; they must not be described as if they can control the phone when no device bridge is connected.
 
-Jarvis AI is a multi-layered autonomous system consisting of:
-1.  **Mobile Client (Android)**: The primary interface and execution engine for on-device tasks.
-2.  **Cognitive Backend (FastAPI)**: The "brain" that handles complex reasoning, planning, and long-term memory.
-3.  **Web Dashboard (Next.js)**: A management interface for monitoring agent activity and configuring settings.
+## System components
 
-## Component Breakdown
+### Android client
 
-### 1. Mobile Client (`/app`)
-- **Vision Engine**: Uses Google ML Kit and MobileNet V3 for real-time OCR and UI element labeling.
-- **Accessibility Service**: Intercepts UI events and executes gestures (taps, swipes) on behalf of the user.
-- **Local Memory**: SQLite-based storage for short-term context and user preferences.
-- **Overlay UI**: A floating "Orb" that provides real-time status updates and interaction points.
+- Main chat, voice, wake-word, overlay, approval, pause, and stop surfaces.
+- Accessibility service for reading UI trees and performing gestures and node actions.
+- Screen capture and on-device OCR or image labeling when the tree is insufficient.
+- Planner and task runner for observe, decide, act, verify, retry, pause, and completion.
+- Local Room history, encrypted preferences, encrypted memory modules, and task policy enforcement.
 
-### 2. Cognitive Backend (`/backend`)
-- **Planner Agent**: Decomposes high-level user goals into executable steps.
-- **Memory Manager**: Handles vector embeddings for semantic search across past interactions.
-- **Intent Classifier**: Identifies user goals from natural language input.
+### Cognitive services
 
-### 3. Web Dashboard (`/frontend`)
-- **Real-time Monitoring**: Visualizes the agent's thought process and execution timeline.
-- **Configuration**: Manage API keys, model selection, and agent personality.
+- Provider gateway for supported AI providers and model discovery.
+- Intent classification and structured task planning.
+- Tool registry with risk metadata, required permissions, and verification contracts.
+- Memory retrieval and write pipeline with provenance and sensitivity labels.
+- Optional knowledge-source adapters, including the scoped Notion MCP integration.
 
-## Communication Protocols
+### Web client
 
-- **Mobile to Backend**: REST API (FastAPI) for planning and complex reasoning.
-- **Backend to LLM**: Secure integration with OpenAI (GPT-4o) or Anthropic (Claude 3.5 Sonnet).
-- **Internal Event Bus**: 21-event protocol for tracking agent state transitions.
+- Streaming chat, provider configuration, task timeline, and memory views.
+- Monitoring and management only; it is not a substitute for the Android execution engine.
 
-## Data Flow
+## Command lifecycle
 
-1.  **Input**: User speaks or types a command.
-2.  **Observation**: Vision Engine scans the current screen.
-3.  **Planning**: Backend generates a sequence of actions based on the goal and screen state.
-4.  **Execution**: Accessibility Service performs the actions.
-5.  **Verification**: Vision Engine confirms the UI changed as expected.
+1. The user submits a typed or spoken command.
+2. Jarvis resolves the goal, constraints, relevant local memory, and approved knowledge sources.
+3. The planner selects tools and produces one next action with an expected result and risk class.
+4. The policy layer automatically allows safe work or pauses for exact approval.
+5. Android observes the current app, performs the action, and verifies the result.
+6. The loop repeats until the goal is complete, the user pauses or stops it, or a safe failure condition is reached.
+7. Jarvis summarizes the result and stores only the task and memory data allowed by policy.
 
-## Security & Privacy
+## Structured task contract
 
-- **Local-First**: OCR and visual labeling happen on-device.
-- **Encryption**: All sensitive data is stored using Android's EncryptedSharedPreferences.
-- **Approval Gates**: Critical actions require user confirmation.
+Every task step should carry:
+
+- `task_id`, `goal`, `constraints`, and current state.
+- Foreground package, accessibility tree summary, and optional redacted screenshot metadata.
+- Recalled memory items with source, confidence, sensitivity, and timestamp.
+- Tool name, arguments, required permissions, risk class, and reversibility.
+- Expected result and verification method.
+- Approval state, retry count, error code, and user-facing explanation.
+
+Free-form model text may explain a step, but it must not be the only representation used to execute or authorize it.
+
+## Memory model
+
+Local encrypted memory is the default store for personal context, recent task state, preferences, and safety history. The Notion MCP adapter is a scoped external knowledge source for user-selected pages and databases. Cloud providers receive only task-relevant context and are not the system of record.
+
+Memory writes require provenance and should distinguish facts, preferences, observations, guesses, and proposed changes. Durable Notion writes require a preview and approval unless a narrow user-created rule explicitly allows them.
+
+## Safety model
+
+Safe and reversible actions can run automatically. Sending, publishing, calling, paying, deleting, changing security or account settings, sharing sensitive information, and other consequential actions require fresh approval. Passwords, PINs, patterns, and one-time codes are never entered by Jarvis. Sensitive screens pause observation and action.
+
+The full Android behavior contract is maintained in [Mobile Control Behaviour](docs/MOBILE_CONTROL.md). The product goals and milestone priorities are maintained in [Product Vision](docs/PRODUCT_VISION.md).

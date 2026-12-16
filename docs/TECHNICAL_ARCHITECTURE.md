@@ -1,6 +1,6 @@
 # JARVIS AI — Technical Architecture
 
-This document provides a deep dive into the architecture, design patterns, and implementation details of Jarvis AI.
+This document provides the implementation architecture for Jarvis AI. The product behavior and milestone priorities are defined in [Product Vision](PRODUCT_VISION.md); this document describes how the Android execution engine, cognitive services, memory, and integrations should support that behavior.
 
 ---
 
@@ -441,6 +441,24 @@ class JarvisAccessibilityService : AccessibilityService() {
 ```
 
 ### Action Engine
+
+Device automation follows an observe-decide-act-verify loop. The planner proposes one structured action at a time, the safety layer classifies it before execution, and the verification layer confirms the expected screen or state change. The Android app is the execution authority; the backend cannot claim to control the phone unless a real device bridge is connected.
+
+The optional `/ws/android` bridge uses a configured bearer token, registers one device executor, correlates each action with a request ID, and fails closed on timeout or disconnect. The backend never reports a forwarded action as successful without a result from the phone.
+
+## Hybrid memory and Notion MCP
+
+Local encrypted memory is the default private store for personal context, recent task state, preferences, and safety history. Notion MCP is an optional, scoped knowledge source for user-selected pages and databases.
+
+The integration should sit behind a `KnowledgeSource` interface and expose typed operations for search, retrieval, write preview, approved write, and disconnect. The adapter must enforce least-privilege page scopes, redact secrets, record provenance and revision markers, and surface conflicts rather than silently overwriting local or Notion data.
+
+Cloud model requests receive only the minimum task-relevant context. Notion credentials and raw connector payloads must never enter prompts, screenshots, or ordinary task logs. Durable Notion writes require a preview and approval unless the user has configured a narrow reversible rule.
+
+## Structured orchestration contract
+
+Planner output must include the goal, current observation, selected tool, arguments, risk class, required permission, expected result, and verification method. Execution results must include success state, evidence, retry count, and a user-facing error code. This contract allows Android, backend, and future integrations to share the same task lifecycle without parsing free-form assistant prose.
+
+The first end-to-end business workflow is Instagram enquiry triage: inspect unread DMs, classify product and company-collaboration enquiries, summarize them in Jarvis, draft replies on request, and require approval immediately before sending.
 
 Executes autonomous actions:
 
