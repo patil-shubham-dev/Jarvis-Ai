@@ -6,6 +6,7 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.jarvisai.app.api.LlmClient
 import com.jarvisai.app.utils.SecurePrefs
+import com.jarvisai.app.core.security.SecurityEngine
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -22,7 +23,8 @@ import kotlin.math.sqrt
 class SemanticMemoryStore @Inject constructor(
     @ApplicationContext private val context: Context,
     private val llmClient: LlmClient,
-    private val gson: Gson
+    private val gson: Gson,
+    private val securityEngine: SecurityEngine
 ) {
     data class MemoryEntry(
         val id: String,
@@ -51,9 +53,16 @@ class SemanticMemoryStore @Inject constructor(
     private fun loadMemories() {
         try {
             if (memoryFile.exists()) {
-                val json = memoryFile.readText()
+                val stored = memoryFile.readText()
+                val json = try {
+                    securityEngine.decrypt(stored)
+                } catch (_: Exception) {
+                    // Migrate legacy plaintext semantic memory on next save.
+                    stored
+                }
                 val type = object : TypeToken<MutableList<MemoryEntry>>() {}.type
                 entries = gson.fromJson(json, type) ?: mutableListOf()
+                saveMemories()
             }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to load memories: ${e.message}")
@@ -64,7 +73,7 @@ class SemanticMemoryStore @Inject constructor(
     private fun saveMemories() {
         try {
             val json = gson.toJson(entries)
-            memoryFile.writeText(json)
+            memoryFile.writeText(securityEngine.encrypt(json))
         } catch (e: Exception) {
             Log.e(TAG, "Failed to save memories: ${e.message}")
         }

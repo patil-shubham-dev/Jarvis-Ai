@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased] — 2026-12-15
+
+### Added
+- Product vision for a command-driven Android personal operating assistant.
+- Instagram product and company-enquiry triage workflow definition.
+- Hybrid memory direction with encrypted local memory and scoped Notion MCP integration.
+- Notion MCP integration contract covering least privilege, retrieval, write previews, and conflict handling.
+
+### Changed
+- Documentation now treats dependable phone execution, verification, and smart approval gates as the primary product goals.
+
 ## [4.0.0] — 2026-06-21
 
 ### Added

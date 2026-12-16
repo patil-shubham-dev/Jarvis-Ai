@@ -1,7 +1,7 @@
 # Mobile Control Behaviour
 
 Status: agreed product behaviour for the Android computer-use agent.
-Last updated: 2026-12-09.
+Last updated: 2026-12-15.
 Applies to: Android app (`app/`), backend agent loop, accessibility service, overlay service.
 
 This document is the source of truth for how Jarvis should control an Android
@@ -10,7 +10,7 @@ the user, how the user can tell what Jarvis is doing, and what "version 1
 works" means. It is written to be implementable without re-reading the
 original design discussion.
 
-The target experience is a Codex-style computer-use agent adapted to Android:
+The target experience is a Codex-style universal computer-use agent adapted to Android:
 Jarvis sees the screen, decides one action at a time, performs it, checks the
 result, and keeps going until the task is done — with clear visual feedback
 and hard stops around sensitive actions.
@@ -23,8 +23,8 @@ and hard stops around sensitive actions.
 |---|---|
 | Control method | Standard Android permissions only: accessibility, screen capture, overlay. No root, no PC, no ADB/Shizuku in v1. |
 | Autonomy | Full auto for safe actions. Every risky action waits for explicit one-time approval. |
-| Observation | Accessibility tree first; screenshot only when the tree is missing or ambiguous. |
-| App scope | One generic screen loop for any app, plus the existing per-app shortcuts as faster paths. |
+| Observation | Accessibility tree first; on-device OCR/vision fallback when the tree is missing, ambiguous, canvas-based, or visually important. |
+| App scope | One generic screen loop for any app, plus tested per-app skills as faster and more reliable paths. |
 | Approvals | One-time **Approve / Edit / Cancel** card. No "always allow". |
 | Privacy | Screen text and occasional screenshots may go to the configured cloud AI, with sensitive-screen exclusions. |
 | Visual language | Glowing screen border, action cursor, and a small Jarvis logo bubble. |
@@ -32,7 +32,8 @@ and hard stops around sensitive actions.
 | Human takeover | Pause immediately, offer Resume / Stop, re-read the screen before resuming. |
 | Failure | Two retries per step, then hand back after 15 steps or 2 minutes without progress. |
 | History | Local-only task history, 7-day retention, screenshots opt-in, clear button. |
-| V1 proof | WhatsApp message, system setting change, Spotify playback. |
+| Knowledge | Encrypted local memory first; scoped Notion MCP retrieval and approved writes. |
+| V1 proof | WhatsApp message, system setting change, Spotify playback, and Instagram enquiry triage. |
 
 ---
 
@@ -390,7 +391,7 @@ tasks without guessing.
 
 ## 11. Version 1 acceptance scenarios
 
-Version 1 is considered working when these three tasks pass on a real phone,
+Version 1 is considered working when these four tasks pass on a real phone,
 with the screen unlocked and the required permissions enabled.
 
 ### Task 1 — Communication (approval required)
@@ -427,6 +428,20 @@ Pass criteria:
 - Spotify opens, the song is found, and playback starts.
 - No approval is requested for playback.
 - Jarvis verifies that playback is active.
+
+### Task 4 — Instagram enquiry triage (read, classify, then approval)
+
+> "Check my Instagram DMs for product enquiries and company collaboration requests, list the relevant ones here, and ask whether I want to reply."
+
+Pass criteria:
+
+- Instagram opens and the correct account and inbox are verified.
+- Unread conversations are inspected without sending, reacting, or changing message state.
+- Product enquiries and company collaboration requests are separated from unrelated or ambiguous messages.
+- Each result includes the sender, topic, concise summary, confidence, and a navigation reference when available.
+- Jarvis asks whether to draft replies; it never sends a reply as part of triage.
+- A reply draft shows the exact recipient and content, and sending requires fresh approval.
+- Jarvis verifies each approved send and reports failures without claiming success.
 
 ### Negative tests
 
@@ -534,6 +549,9 @@ or payment the user did not approve.
 - Scheduled tasks and a task queue.
 - Per-app skill packs with tested selectors.
 - Richer vision for games and canvas-only apps.
+- Instagram and other high-value app skills with stable selectors, classification, and verification.
+- Scoped Notion MCP read/search first, followed by previewed writes and conflict resolution.
+- A reusable workflow engine for inbox triage, follow-up drafting, and business operations.
 
 ---
 

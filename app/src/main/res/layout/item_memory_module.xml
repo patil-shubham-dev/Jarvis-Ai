@@ -5,9 +5,10 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="@dimen/space_4"
+    android:layout_marginVertical="@dimen/space_2"
+    android:layout_marginHorizontal="@dimen/gutter"
     app:cardBackgroundColor="@color/raised"
-    app:cardCornerRadius="@dimen/radius_control"
+    app:cardCornerRadius="@dimen/radius_card"
     app:cardElevation="0dp"
     app:strokeColor="@color/line"
     app:strokeWidth="@dimen/hairline">
@@ -15,30 +16,55 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:padding="@dimen/space_16">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:minHeight="@dimen/touch_min"
+        android:paddingHorizontal="@dimen/space_12"
+        android:paddingVertical="@dimen/space_8">
 
-        <TextView
-            android:id="@+id/textModuleName"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="monospace"
-            android:gravity="center"
-            android:letterSpacing="0.04"
-            android:textColor="@color/ink"
-            android:textSize="12sp"
-            tools:text="CORE IDENTITY" />
+        <ImageView
+            android:id="@+id/imageModuleIcon"
+            android:layout_width="@dimen/icon_lg"
+            android:layout_height="@dimen/icon_lg"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_memory"
+            app:tint="@color/sub" />
 
-        <TextView
-            android:id="@+id/textModuleDesc"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_4"
-            android:gravity="center"
-            android:textAppearance="@style/TextAppearance.JarvisAI.Caption"
-            android:textSize="13sp"
-            tools:text="Profile &amp; personality" />
+            android:layout_marginStart="@dimen/space_12"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/textModuleName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:letterSpacing="0.04"
+                android:textColor="@color/ink"
+                android:textSize="12sp"
+                tools:text="CORE IDENTITY" />
+
+            <TextView
+                android:id="@+id/textModuleDesc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
+                android:textAppearance="@style/TextAppearance.JarvisAI.Caption"
+                android:textSize="13sp"
+                tools:text="Profile &amp; personality" />
+        </LinearLayout>
+
+        <ImageView
+            android:layout_width="@dimen/icon_sm"
+            android:layout_height="@dimen/icon_sm"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_arrow_forward"
+            app:tint="@color/muted" />
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

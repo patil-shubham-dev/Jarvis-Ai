@@ -131,6 +131,25 @@
     <string name="intervention_resume">Resume</string>
     <string name="intervention_stop_task">Stop task</string>
     <string name="settings_version">Jarvis AI %1$s · BYOK</string>
+    <string name="settings_overlay_label">Overlay</string>
+    <string name="settings_overlay_desc">Orb, Stop, and approval cards</string>
+    <string name="settings_accessibility_label">Accessibility</string>
+    <string name="settings_accessibility_desc">Required for device control</string>
+    <string name="settings_voice_label">Voice responses</string>
+    <string name="settings_voice_desc">Speak answers aloud</string>
+    <string name="settings_biometric_label">Biometric lock</string>
+    <string name="settings_biometric_desc">Ask before opening Jarvis</string>
+    <string name="settings_history_label">Save task history</string>
+    <string name="settings_history_desc">Local only, deleted after 7 days</string>
+    <string name="settings_screenshots_label">Screenshots in history</string>
+    <string name="settings_screenshots_desc">Skipped on sensitive screens</string>
+    <string name="settings_configuration_saved">Configuration saved</string>
+    <string name="settings_debug_coming_soon">Debug Inspector coming soon</string>
+    <string name="settings_clear_history_title">Clear all task history?</string>
+    <string name="settings_clear_history_message">Every saved task and screenshot will be deleted. This cannot be undone.</string>
+    <string name="settings_clear_all">Clear all</string>
+    <string name="settings_cancel">Cancel</string>
+    <string name="settings_history_cleared">Task history cleared</string>
 
     <!-- Mobile control: orb controls -->
     <string name="overlay_pause">Pause</string>

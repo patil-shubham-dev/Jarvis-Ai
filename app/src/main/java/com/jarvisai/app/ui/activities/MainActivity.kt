@@ -185,22 +185,22 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupMemoryDashboard() {
         val modules = listOf(
-            MemoryModuleAdapter.MemoryModule("CORE_IDENTITY", "🧠", "Who you are"),
-            MemoryModuleAdapter.MemoryModule("SOCIAL_GRAPH", "👥", "People & history"),
-            MemoryModuleAdapter.MemoryModule("BEHAVIORAL_INTELLIGENCE", "🧠", "Patterns & habits"),
-            MemoryModuleAdapter.MemoryModule("KNOWLEDGE_BASE", "📚", "What you know"),
-            MemoryModuleAdapter.MemoryModule("MEMORY_TIMELINE", "🕒", "Life history"),
-            MemoryModuleAdapter.MemoryModule("PREFERENCES_ENGINE", "🎯", "Likes & dislikes"),
-            MemoryModuleAdapter.MemoryModule("LIFE_OPERATIONS", "⚙️", "Execution"),
-            MemoryModuleAdapter.MemoryModule("COMMUNICATIONS", "💬", "Conversations"),
-            MemoryModuleAdapter.MemoryModule("DIGITAL_FOOTPRINT", "🌐", "Online behavior"),
-            MemoryModuleAdapter.MemoryModule("DECISION_ENGINE", "🧠", "Thinking model"),
-            MemoryModuleAdapter.MemoryModule("HEALTH_PROFILE", "❤️", "Stats & vitals"),
-            MemoryModuleAdapter.MemoryModule("FINANCIAL_SYSTEM", "💰", "Budget & logic"),
-            MemoryModuleAdapter.MemoryModule("SECURITY_VAULT", "🔐", "Encrypted assets"),
-            MemoryModuleAdapter.MemoryModule("LEARNING_ENGINE", "🤖", "Self-improvement"),
-            MemoryModuleAdapter.MemoryModule("CONTEXT_ENGINE", "🔄", "Real-time brain"),
-            MemoryModuleAdapter.MemoryModule("SYSTEM_LOGS", "📊", "Debug logs")
+            MemoryModuleAdapter.MemoryModule("CORE IDENTITY", "Who you are"),
+            MemoryModuleAdapter.MemoryModule("SOCIAL GRAPH", "People & history"),
+            MemoryModuleAdapter.MemoryModule("BEHAVIORAL INTELLIGENCE", "Patterns & habits"),
+            MemoryModuleAdapter.MemoryModule("KNOWLEDGE BASE", "What you know"),
+            MemoryModuleAdapter.MemoryModule("MEMORY TIMELINE", "Life history"),
+            MemoryModuleAdapter.MemoryModule("PREFERENCES ENGINE", "Likes & dislikes"),
+            MemoryModuleAdapter.MemoryModule("LIFE OPERATIONS", "Execution"),
+            MemoryModuleAdapter.MemoryModule("COMMUNICATIONS", "Conversations"),
+            MemoryModuleAdapter.MemoryModule("DIGITAL FOOTPRINT", "Online behavior"),
+            MemoryModuleAdapter.MemoryModule("DECISION ENGINE", "Thinking model"),
+            MemoryModuleAdapter.MemoryModule("HEALTH PROFILE", "Stats & vitals"),
+            MemoryModuleAdapter.MemoryModule("FINANCIAL SYSTEM", "Budget & logic"),
+            MemoryModuleAdapter.MemoryModule("SECURITY VAULT", "Encrypted assets"),
+            MemoryModuleAdapter.MemoryModule("LEARNING ENGINE", "Self-improvement"),
+            MemoryModuleAdapter.MemoryModule("CONTEXT ENGINE", "Real-time brain"),
+            MemoryModuleAdapter.MemoryModule("SYSTEM LOGS", "Debug logs")
         )
 
         val memoryAdapter = MemoryModuleAdapter(modules) { module ->
@@ -209,7 +209,7 @@ class MainActivity : AppCompatActivity() {
 
         binding.recyclerMemoryModules.apply {
             adapter = memoryAdapter
-            layoutManager = androidx.recyclerview.widget.GridLayoutManager(this@MainActivity, 4)
+            layoutManager = androidx.recyclerview.widget.LinearLayoutManager(this@MainActivity)
         }
 
         // Click on title to show/hide dashboard

@@ -136,11 +136,12 @@ ToolRegistry().register("code_exec", _code_exec_handler)
 
 # Register Android bridge handler
 async def _android_bridge_handler(action: str, params: dict = None):
-    return {
-        "action": action,
-        "params": params or {},
-        "status": "forwarded",
-        "message": f"Android action '{action}' forwarded to device. Awaiting execution."
-    }
+    from app.device_bridge import bridge_manager
+    result = await bridge_manager.execute(action, params or {})
+    result.setdefault("action", action)
+    result.setdefault("params", params or {})
+    result.setdefault("verification", "unavailable")
+    result.setdefault("simulated", False)
+    return result
 
 ToolRegistry().register("android_bridge", _android_bridge_handler)

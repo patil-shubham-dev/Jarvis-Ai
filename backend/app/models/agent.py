@@ -2,6 +2,7 @@ from pydantic import BaseModel, Field
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 from enum import Enum
+from app.models.task_contract import ApprovalState, RiskClass, VerificationState
 
 class AgentState(str, Enum):
     IDLE = "idle"
@@ -26,6 +27,14 @@ class PlanStep(BaseModel):
     action_type: str
     params: Dict[str, Any] = {}
     status: str = "pending"
+    risk_class: RiskClass = RiskClass.SAFE
+    requires_approval: bool = False
+    approval_state: ApprovalState = ApprovalState.NOT_REQUIRED
+    reversible: bool = True
+    expected_result: str = ""
+    verification_method: str = ""
+    verification: VerificationState = VerificationState.NOT_STARTED
+    simulated: bool = False
     result: Optional[Any] = None
     error: Optional[str] = None
     started_at: Optional[datetime] = None

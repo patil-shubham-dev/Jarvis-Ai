@@ -14,10 +14,12 @@ from pydantic import BaseModel, Field
 from app.config import config
 from app.agents.orchestrator import AgentOrchestrator
 from app.database.vector_db import VectorDB
-from app.deps import close_gateway, gateway
+from app.deps import close_gateway, gateway, get_notion_source
 from app.providers import ProviderError
 from app.routes.providers import router as providers_router
 from app.routes.proxy import router as proxy_router
+from app.routes.knowledge import router as knowledge_router
+from app.device_bridge import bridge_manager
 
 logging.basicConfig(
     level=getattr(logging, config.log_level.upper(), logging.INFO),
@@ -39,7 +41,7 @@ class WSMessage(BaseModel):
 # ─── Database & Orchestrator ──────────────────────────────────────
 
 db = VectorDB(persist_directory=config.memory.chroma_persist_dir)
-orchestrator = AgentOrchestrator(db)
+orchestrator = AgentOrchestrator(db, get_notion_source())
 
 # ─── Connection Manager ────────────────────────────────────────────
 
@@ -94,6 +96,8 @@ app.add_middleware(
 
 app.include_router(providers_router)
 app.include_router(proxy_router)
+app.include_router(knowledge_router)
+bridge_manager.token = config.android_bridge_token
 
 @app.middleware("http")
 async def limit_body_size(request: Request, call_next):
@@ -125,6 +129,10 @@ async def health():
         "status": "healthy",
         "timestamp": datetime.now().isoformat(),
         "active_connections": len(manager.active_connections),
+        "android_bridge": {
+            "enabled": bridge_manager.enabled,
+            "connected_devices": bridge_manager.device_count,
+        },
     }
 
 # ─── Memory API ────────────────────────────────────────────────────
@@ -300,6 +308,40 @@ async def websocket_endpoint(websocket: WebSocket):
 @app.websocket("/ws/stream")
 async def websocket_stream(websocket: WebSocket):
     await _handle_websocket(websocket, track_user_message=False)
+
+
+@app.websocket("/ws/android")
+async def android_bridge_endpoint(websocket: WebSocket):
+    """Register one Android executor and relay correlated action results."""
+    await websocket.accept()
+    device_id = ""
+    try:
+        if not bridge_manager.enabled:
+            await websocket.send_json({"type": "error", "error": "Android bridge is disabled"})
+            return
+        registration = json.loads(await websocket.receive_text())
+        if registration.get("type") != "register" or not bridge_manager.authenticate(registration.get("token", "")):
+            await websocket.send_json({"type": "error", "error": "Android bridge authentication failed"})
+            return
+        device_id = str(registration.get("device_id", "")).strip()
+        if not device_id or len(device_id) > 128:
+            await websocket.send_json({"type": "error", "error": "A valid device_id is required"})
+            return
+        await bridge_manager.register(device_id, websocket)
+        await websocket.send_json({"type": "registered", "device_id": device_id})
+        while True:
+            message = json.loads(await websocket.receive_text())
+            if message.get("type") == "result":
+                await bridge_manager.handle_result(device_id, message)
+            elif message.get("type") == "ping":
+                await websocket.send_json({"type": "pong"})
+    except WebSocketDisconnect:
+        pass
+    except Exception:
+        logger.exception("Android bridge connection failed")
+    finally:
+        if device_id:
+            await bridge_manager.unregister(device_id, websocket)
 
 @app.on_event("startup")
 async def startup():

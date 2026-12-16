@@ -3,6 +3,7 @@ from pydantic import BaseModel
 from langchain_openai import ChatOpenAI
 from langchain.prompts import ChatPromptTemplate
 from langchain.output_parsers import PydanticOutputParser
+from app.models.task_contract import RiskClass
 import logging
 
 logger = logging.getLogger(__name__)
@@ -13,6 +14,11 @@ class TaskStep(BaseModel):
     action_type: str # "android_intent", "system_call", "app_launch", "reasoning"
     params: Dict[str, Any]
     status: str = "pending"
+    risk_class: RiskClass = RiskClass.SAFE
+    requires_approval: bool = False
+    reversible: bool = True
+    expected_result: str = ""
+    verification_method: str = ""
 
 class TaskPlan(BaseModel):
     goal: str
@@ -34,6 +40,46 @@ class PlannerAgent:
 
     async def create_plan(self, goal: str, context: Dict[str, Any] = {}) -> TaskPlan:
         """Decomposes a complex mobile-centric goal into executable steps."""
+        lower_goal = goal.lower()
+        if "instagram" in lower_goal and any(word in lower_goal for word in ("dm", "message", "enquir", "collab")):
+            return TaskPlan(
+                goal=goal,
+                estimated_time="2-5 minutes",
+                steps=[
+                    TaskStep(
+                        id="instagram-open",
+                        description="Open Instagram and verify the active account and inbox",
+                        action_type="app_launch",
+                        params={"package": "com.instagram.android", "screen": "inbox"},
+                        expected_result="The requested Instagram inbox is visible",
+                        verification_method="foreground package and inbox controls are present",
+                    ),
+                    TaskStep(
+                        id="instagram-read",
+                        description="Read unread Instagram conversations without sending or changing them",
+                        action_type="android_workflow",
+                        params={"workflow": "instagram_enquiry_triage", "mode": "read_only"},
+                        expected_result="Unread conversations are available for classification",
+                        verification_method="conversation list and message content are readable",
+                    ),
+                    TaskStep(
+                        id="instagram-classify",
+                        description="Classify product enquiries and company collaboration requests",
+                        action_type="reasoning",
+                        params={"workflow": "instagram_enquiry_triage", "categories": ["product_enquiry", "company_collaboration"]},
+                        expected_result="Relevant conversations are summarized with confidence",
+                        verification_method="each result has a category and summary",
+                    ),
+                    TaskStep(
+                        id="instagram-report",
+                        description="Show the relevant conversations in Jarvis and ask whether to draft replies",
+                        action_type="android_workflow",
+                        params={"workflow": "instagram_enquiry_triage", "mode": "report_and_ask"},
+                        expected_result="The user sees the triage results and a reply choice",
+                        verification_method="main Jarvis session receives the report",
+                    ),
+                ],
+            )
         if self.llm is None:
             return TaskPlan(
                 goal=goal,
@@ -43,6 +89,8 @@ class PlannerAgent:
                         description=f"Reason about and complete the goal: {goal}",
                         action_type="reasoning",
                         params={"goal": goal, "context": context},
+                        expected_result="A truthful response or a clear explanation of the unavailable capability",
+                        verification_method="response is generated without claiming device execution",
                     )
                 ],
                 estimated_time="unknown",

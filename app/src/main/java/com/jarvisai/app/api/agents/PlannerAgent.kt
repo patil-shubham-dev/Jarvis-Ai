@@ -9,6 +9,7 @@ import com.jarvisai.app.core.action.ActionEngine
 import com.jarvisai.app.core.skills.ExecutionTracker
 import com.jarvisai.app.core.skills.SkillManager
 import com.jarvisai.app.core.security.ActionApproval
+import com.jarvisai.app.core.security.ApprovalCategory
 import com.jarvisai.app.core.security.ApprovalGate
 import com.jarvisai.app.core.security.SafetyDecision
 import com.jarvisai.app.core.security.SafetyEngine
@@ -49,11 +50,20 @@ class PlannerAgent @Inject constructor(
 ) {
 
     private val STATIC_SYSTEM_PROMPT = """
-        You are JARVIS (Sentinel V4.1), an autonomous Android agent.
+        You are JARVIS, a universal mobile computer-use agent. Work like a careful
+        computer-control operator: understand the goal, inspect the current UI,
+        choose one next action, execute it, verify the result, and recover when
+        the app changes. Do not depend on an app-specific skill when the generic
+        accessibility or vision tools can complete the task.
         
         RULES:
         - Respond ONLY with valid JSON.
         - Analyze the screen delta to understand state changes.
+        - Use accessibility nodes first. Use see_screen when the tree is empty,
+          ambiguous, canvas-based, or missing the target. Vision is evidence,
+          not permission to guess: verify the target before acting.
+        - Prefer semantic element actions. Use coordinates only when vision or
+          the screen observation identifies the target and the action is safe.
         - If verification fails twice, attempt a different approach or ABORT.
         - Never tap outside screen bounds.
         
@@ -66,7 +76,12 @@ class PlannerAgent @Inject constructor(
           "thought": "your reasoning",
           "description": "status update for user",
           "toolName": "tool_name",
-          "params": { "key": "value" }
+          "params": { "key": "value" },
+          "riskClass": "safe|sensitive|consequent|blocked",
+          "requiresApproval": false,
+          "reversible": true,
+          "expectedResult": "what should change",
+          "verificationMethod": "how Jarvis verifies it"
         }
     """.trimIndent()
 
@@ -195,6 +210,12 @@ class PlannerAgent @Inject constructor(
                 }
 
                 val treeDiff = screenStateEngine.computeDiff(screenNodes)
+                val visualObservation = if (screenNodes.isEmpty() || screenNodes.size < 2) {
+                    val vision = skillManager.get().runSkill("see_screen", mapOf("cloud" to true))
+                    if (vision.success) vision.message else "VISION_UNAVAILABLE: ${vision.message}"
+                } else {
+                    "Vision fallback not required; accessibility tree contains ${screenNodes.size} nodes."
+                }
                 val deviceState = screenStateEngine.getCurrentContextSummary()
                 
                 // 2. Think
@@ -207,7 +228,7 @@ class PlannerAgent @Inject constructor(
                     "text" to "🤔 Analyzing screen context..."
                 ))
                 
-                val nextStep = decideNextStep(userInput, treeDiff, deviceState)
+                val nextStep = decideNextStep(userInput, treeDiff, deviceState, visualObservation)
                 
                 if (nextStep == null) {
                     updateOverlay("Task stuck")
@@ -241,11 +262,30 @@ class PlannerAgent @Inject constructor(
 
                 // 3. Safety check: ask before anything risky runs.
                 val params = (nextStep.params ?: emptyMap()).toMutableMap()
-                when (val decision = safetyEngine.evaluate(
+                var decision: SafetyDecision = safetyEngine.evaluate(
                     nextStep.toolName,
                     params,
                     screenStateEngine.state.value.currentPackage
-                )) {
+                )
+                if (nextStep.requiresApproval && decision is SafetyDecision.Allow) {
+                    decision = SafetyDecision.NeedsApproval(
+                        ActionApproval(
+                            category = ApprovalCategory.UNKNOWN,
+                            title = "Approve this planned action?",
+                            details = buildString {
+                                append(nextStep.description ?: "Jarvis wants to continue.")
+                                nextStep.expectedResult?.takeIf { it.isNotBlank() }?.let {
+                                    append("\n\nExpected result: ").append(it)
+                                }
+                                nextStep.verificationMethod?.takeIf { it.isNotBlank() }?.let {
+                                    append("\nVerification: ").append(it)
+                                }
+                            },
+                            appLabel = screenStateEngine.state.value.currentPackage
+                        )
+                    )
+                }
+                when (decision) {
                     SafetyDecision.Allow -> Unit
 
                     is SafetyDecision.NeedsApproval -> {
@@ -369,7 +409,15 @@ class PlannerAgent @Inject constructor(
                 // Anything the skill launches (app switches, dialogs) is ours,
                 // not a human takeover.
                 taskControl.noteAutomatedAction()
-                val result = skillManager.get().runSkill(tool, params)
+                val executionResult = skillManager.get().runSkill(tool, params)
+                val result = if (executionResult.success && !skillManager.get().verifySkill(tool)) {
+                    executionResult.copy(
+                        success = false,
+                        message = "The action ran, but Jarvis could not verify the expected result."
+                    )
+                } else {
+                    executionResult
+                }
                 executionTracker.updateLastStep(result)
 
                 val limit = taskLimits.recordStep(actionSignature(tool, params), result.success)
@@ -519,7 +567,8 @@ class PlannerAgent @Inject constructor(
     private suspend fun decideNextStep(
         goal: String, 
         treeDiff: com.jarvisai.app.api.context.ScreenStateEngine.TreeDiff, 
-        deviceState: String
+        deviceState: String,
+        visualObservation: String
     ): TaskStep? {
         val apiKey = SecurePrefs.getApiKey(context)
         val baseUrl = SecurePrefs.getBaseUrl(context)
@@ -530,6 +579,8 @@ class PlannerAgent @Inject constructor(
         val currentObservation = """
             GOAL: $goal
             DEVICE: $deviceState
+            VISUAL_OBSERVATION:
+            $visualObservation
             SCREEN_DELTA:
             ${with(screenStateEngine) { treeDiff.toPromptString() }}
         """.trimIndent()

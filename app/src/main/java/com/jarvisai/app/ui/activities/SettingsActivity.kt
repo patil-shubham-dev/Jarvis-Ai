@@ -87,14 +87,14 @@ class SettingsActivity : AppCompatActivity() {
     private fun setupRowLabels() {
         rowOverlay.apply {
             imgIcon.setImageResource(R.drawable.ic_overlay)
-            textLabel.text = "Overlay"
-            textSublabel.text = "Orb, Stop, and approval cards"
+            textLabel.text = getString(R.string.settings_overlay_label)
+            textSublabel.text = getString(R.string.settings_overlay_desc)
             textSublabel.visibility = View.VISIBLE
         }
         rowAccessibility.apply {
             imgIcon.setImageResource(R.drawable.ic_accessibility)
-            textLabel.text = "Accessibility"
-            textSublabel.text = "Required for device control"
+            textLabel.text = getString(R.string.settings_accessibility_label)
+            textSublabel.text = getString(R.string.settings_accessibility_desc)
             textSublabel.visibility = View.VISIBLE
             textBadge.text = if (isAccessibilityEnabled()) "ACTIVE" else "OFF"
             textBadge.setTextColor(getColor(
@@ -103,26 +103,26 @@ class SettingsActivity : AppCompatActivity() {
         }
         rowTts.apply {
             imgIcon.setImageResource(R.drawable.ic_speaker)
-            textLabel.text = "Voice responses"
-            textSublabel.text = "Speak answers aloud"
+            textLabel.text = getString(R.string.settings_voice_label)
+            textSublabel.text = getString(R.string.settings_voice_desc)
             textSublabel.visibility = View.VISIBLE
         }
         rowBiometric.apply {
             imgIcon.setImageResource(R.drawable.ic_fingerprint)
-            textLabel.text = "Biometric lock"
-            textSublabel.text = "Ask before opening Jarvis"
+            textLabel.text = getString(R.string.settings_biometric_label)
+            textSublabel.text = getString(R.string.settings_biometric_desc)
             textSublabel.visibility = View.VISIBLE
         }
         rowTaskHistory.apply {
             imgIcon.setImageResource(R.drawable.ic_history)
-            textLabel.text = "Save task history"
-            textSublabel.text = "Local only, deleted after 7 days"
+            textLabel.text = getString(R.string.settings_history_label)
+            textSublabel.text = getString(R.string.settings_history_desc)
             textSublabel.visibility = View.VISIBLE
         }
         rowHistoryScreenshots.apply {
             imgIcon.setImageResource(R.drawable.ic_chat_bubble)
-            textLabel.text = "Screenshots in history"
-            textSublabel.text = "Skipped on sensitive screens"
+            textLabel.text = getString(R.string.settings_screenshots_label)
+            textSublabel.text = getString(R.string.settings_screenshots_desc)
             textSublabel.visibility = View.VISIBLE
         }
     }
@@ -163,10 +163,10 @@ class SettingsActivity : AppCompatActivity() {
         binding.btnTestConnection.setOnClickListener { testConnection() }
         binding.btnSaveConfig.setOnClickListener {
             saveAllConfig()
-            showToast("Configuration saved")
+            showToast(getString(R.string.settings_configuration_saved))
         }
         binding.btnViewLogs.setOnClickListener {
-            showToast("Debug Inspector coming soon")
+            showToast(getString(R.string.settings_debug_coming_soon))
         }
     }
 
@@ -408,15 +408,15 @@ class SettingsActivity : AppCompatActivity() {
         }
         binding.btnClearHistory.setOnClickListener {
             AlertDialog.Builder(this)
-                .setTitle("Clear all task history?")
-                .setMessage("Every saved task and screenshot will be deleted. This cannot be undone.")
-                .setPositiveButton("Clear all") { _, _ ->
+                .setTitle(getString(R.string.settings_clear_history_title))
+                .setMessage(getString(R.string.settings_clear_history_message))
+                .setPositiveButton(getString(R.string.settings_clear_all)) { _, _ ->
                     lifecycleScope.launch {
                         taskHistory.clearAll()
-                        showToast("Task history cleared")
+                        showToast(getString(R.string.settings_history_cleared))
                     }
                 }
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(getString(R.string.settings_cancel), null)
                 .show()
         }
     }
