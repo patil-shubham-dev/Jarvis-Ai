@@ -7,6 +7,8 @@ import com.jarvisai.app.core.skills.impl.VisionSkill
 import com.jarvisai.app.core.skills.impl.GenericControlSkill
 import com.jarvisai.app.core.skills.impl.SpotifySkill
 import com.jarvisai.app.core.skills.impl.CommunicationSkill
+import com.jarvisai.app.core.skills.impl.InstagramTriageSkill
+import com.jarvisai.app.core.skills.impl.SystemActionSkill
 import com.jarvisai.app.core.skills.impl.PlanningSkill
 import com.jarvisai.app.service.JarvisOverlayService
 import com.jarvisai.app.api.LlmClient
@@ -14,13 +16,15 @@ import com.jarvisai.app.data.repository.ChatRepository
 import kotlinx.coroutines.flow.asSharedFlow
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.jarvisai.app.core.action.ActionEngine
 
 @Singleton
 class SkillManager @Inject constructor(
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: Context,
     private val llmClient: LlmClient,
     private val localVisionEngine: com.jarvisai.app.api.vision.LocalVisionEngine,
-    private val chatRepository: ChatRepository
+    private val chatRepository: ChatRepository,
+    private val actionEngine: ActionEngine
 ) {
     private val _statusFlow = kotlinx.coroutines.flow.MutableSharedFlow<String>()
     val statusFlow: kotlinx.coroutines.flow.Flow<String> = _statusFlow.asSharedFlow()
@@ -53,16 +57,27 @@ class SkillManager @Inject constructor(
         
         skills["send_whatsapp"] = WhatsAppSkill(context, acc)
         skills["play_music"] = SpotifySkill(context, acc)
-        skills["see_screen"] = VisionSkill(context, acc, localVisionEngine)
+        skills["see_screen"] = VisionSkill(context, acc, localVisionEngine, llmClient)
         val generic = GenericControlSkill(context, acc)
         skills["generic_control"] = generic
         skills["open_app"] = generic // Alias for easier use
+        skills["click_element"] = generic
+        skills["type_text"] = generic
         skills["tap_at"] = generic
         skills["swipe_at"] = generic
         skills["type_at"] = generic
         skills["communication"] = CommunicationSkill(context, acc)
+        skills["instagram_enquiry_triage"] = InstagramTriageSkill(context, acc)
         skills["planning"] = PlanningSkill(context, acc)
         skills["meeting_memo"] = com.jarvisai.app.core.skills.impl.MeetingMemoSkill(context, acc, chatRepository, llmClient)
+
+        val systemAction = SystemActionSkill(context, acc, actionEngine)
+        listOf(
+            "set_reminder", "search_web", "set_brightness", "control_wifi",
+            "control_bluetooth", "set_volume", "enable_dnd", "set_alarm",
+            "navigate", "share_file", "visual_search", "press_back", "press_home",
+            "routine",
+        ).forEach { skills[it] = systemAction }
         
         skills.values.forEach { it.skillManager = this }
     }
@@ -85,6 +100,9 @@ class SkillManager @Inject constructor(
     }
 
     fun getAvailableSkills(): List<String> = skills.keys.toList()
+
+    suspend fun verifySkill(name: String): Boolean =
+        skills[name]?.verifyState() ?: false
 
     /**
      * Improvement 1: Dynamic Skill Discovery.

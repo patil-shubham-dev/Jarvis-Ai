@@ -46,7 +46,18 @@ class SafetyEngine @Inject constructor() {
 
             "open_app", "play_music", "see_screen", "scroll",
             "swipe_at", "type_text", "type_at",
-            "planning", "meeting_memo", "generic_control" -> SafetyDecision.Allow
+            "planning", "meeting_memo", "generic_control", "search_web",
+            "set_reminder", "set_alarm", "set_volume", "set_brightness",
+            "navigate", "press_back", "press_home", "visual_search" -> SafetyDecision.Allow
+
+            "control_wifi", "control_bluetooth", "enable_dnd", "share_file" ->
+                SafetyDecision.NeedsApproval(
+                    ActionApproval(
+                        category = ApprovalCategory.SETTINGS,
+                        title = "Approve device or file change?",
+                        details = "Jarvis wants to run ${toolName ?: "this action"}. Review the target and exact value before continuing."
+                    )
+                )
 
             else -> SafetyDecision.NeedsApproval(
                 ActionApproval(
