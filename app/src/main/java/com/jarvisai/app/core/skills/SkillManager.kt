@@ -118,6 +118,8 @@ class SkillManager @Inject constructor(
             append("- click_element(query): Click a UI element based on text or description.\n")
             append("- type_text(query, text): Type text into a focused input field.\n")
             append("- scroll(direction): Scroll 'up', 'down', 'left', or 'right'.\n")
+            append("- search_web(query): Search the web for a query and open the results. Use this for online research and latest information.\n")
+            append("- set_alarm(time, label?), set_reminder(content, triggerAtMillis), set_brightness(value), set_volume(value), control_wifi(state), control_bluetooth(state), enable_dnd(state), navigate(app, destination), press_back(), press_home(), routine(name).\n")
         }
     }
 }

@@ -99,13 +99,39 @@ class ChatViewModel @Inject constructor(
                     content = THINKING_PLACEHOLDER
                 ))
 
-                var accumulatedText = ""
+                // AI decides inside the same reply: a leading [AGENT] tag selects
+                // an agent task; everything else streams as normal chat.
+                val agentMarker = "[AGENT]"
+                val rawResponse = StringBuilder()
+                var decisionMade = false
+                var useAgent = false
+                var visibleText = ""
+
                 val collectionJob = launch {
                     repository.listenToResponse(currentSession, messages.value, text)
                         .collect { token ->
-                            accumulatedText += token
-                            _isLoading.value = false
-                            repository.updateLastMessage(currentSession, accumulatedText)
+                            rawResponse.append(token)
+                            if (!decisionMade) {
+                                val trimmed = rawResponse.toString().trimStart()
+                                if (trimmed.startsWith(agentMarker, ignoreCase = true)) {
+                                    decisionMade = true
+                                    useAgent = true
+                                    visibleText = trimmed.substring(agentMarker.length).trimStart()
+                                } else if (agentMarker.startsWith(trimmed, ignoreCase = true)) {
+                                    // Still reading a possible tag; wait for more tokens.
+                                    return@collect
+                                } else {
+                                    decisionMade = true
+                                    useAgent = false
+                                    visibleText = rawResponse.toString()
+                                }
+                            } else {
+                                visibleText += token
+                            }
+                            if (visibleText.isNotBlank()) {
+                                _isLoading.value = false
+                                repository.updateLastMessage(currentSession, visibleText)
+                            }
                         }
                 }
 
@@ -113,16 +139,26 @@ class ChatViewModel @Inject constructor(
                 delay(dynamicDelay)
                 collectionJob.join()
 
-                if (accumulatedText.isBlank()) {
+                // Fallback: if the model missed a clear action request, route it.
+                if (!useAgent && repository.isActionIntent(text)) {
+                    useAgent = true
+                }
+
+                if (visibleText.isBlank() && !useAgent) {
                     repository.updateLastMessage(currentSession, "I'm having a bit of trouble hearing that. Could you say it again?")
                 } else {
-                    fullResponse = accumulatedText
+                    if (useAgent && visibleText.isBlank()) {
+                        visibleText = "On it."
+                        repository.updateLastMessage(currentSession, visibleText)
+                    }
+                    fullResponse = visibleText
 
                     if (SecurePrefs.isTtsEnabled(application)) {
-                        voiceEngine.speakNow(accumulatedText)
+                        voiceEngine.speakNow(visibleText)
                     }
 
-                    if (repository.isActionIntent(text)) {
+                    if (useAgent) {
+                        ensureOverlayStarted()
                         val automationResult = repository.processResponseIntents(text)
                         if (automationResult.isNotEmpty() && automationResult != "Task finished." && automationResult != "Task finished") {
                              repository.saveMessage(ChatMessage(
@@ -141,6 +177,20 @@ class ChatViewModel @Inject constructor(
             } finally {
                 _isLoading.value = false
                 generateSmartTitle(currentSession, text, fullResponse.take(100))
+            }
+        }
+    }
+
+    private fun ensureOverlayStarted() {
+        if (!android.provider.Settings.canDrawOverlays(application)) return
+        if (com.jarvisai.app.service.JarvisOverlayService.instance == null) {
+            try {
+                androidx.core.content.ContextCompat.startForegroundService(
+                    application,
+                    android.content.Intent(application, com.jarvisai.app.service.JarvisOverlayService::class.java)
+                )
+            } catch (e: Exception) {
+                Log.w("ChatViewModel", "Could not start overlay service", e)
             }
         }
     }

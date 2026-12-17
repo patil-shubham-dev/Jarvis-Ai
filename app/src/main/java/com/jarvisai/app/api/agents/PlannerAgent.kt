@@ -104,21 +104,30 @@ class PlannerAgent @Inject constructor(
 
         try {
             if (com.jarvisai.app.service.JarvisAccessibilityService.instance == null) {
-                return "The Accessibility Service is not active. Please enable Jarvis in your device settings."
+                return refuseStart(
+                    "The Accessibility Service is not active. Please enable Jarvis in your device settings.",
+                    "Accessibility service not active"
+                )
             }
 
             // Computer use needs a visible Stop control and border. Without
             // the overlay permission we cannot guarantee either, so refuse to
             // start rather than run blind.
             if (!android.provider.Settings.canDrawOverlays(context)) {
-                return "I need the 'Display over other apps' permission to show the Stop button and border before I can control your phone."
+                return refuseStart(
+                    "I need the 'Display over other apps' permission to show the Stop button and border before I can control your phone.",
+                    "Overlay permission missing"
+                )
             }
 
             // Bring up the orb, border, and Stop/Pause controls for the whole
             // task, not only when an approval is needed.
             ensureInterventionPresenter()
             if (!approvalGate.hasPresenter()) {
-                return "I couldn't start the overlay, so I stopped. Please enable 'Display over other apps' for Jarvis and try again."
+                return refuseStart(
+                    "I couldn't start the overlay, so I stopped. Please enable 'Display over other apps' for Jarvis and try again.",
+                    "Overlay presenter unavailable"
+                )
             }
             JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.THINKING)
 
@@ -468,6 +477,13 @@ class PlannerAgent @Inject constructor(
         }
     }
 
+    /** Ends a task that cannot start, so no task strip or orb stays active. */
+    private fun refuseStart(message: String, logReason: String): String {
+        executionTracker.failGoal(logReason)
+        JarvisOverlayService.instance?.setOrbState(JarvisOverlayService.OrbState.IDLE)
+        return message
+    }
+
     private fun actionSignature(tool: String, params: Map<String, Any>): String =
         tool + "|" + params.entries.sortedBy { it.key }
             .joinToString("&") { "${it.key}=${it.value}" }
@@ -589,7 +605,8 @@ class PlannerAgent @Inject constructor(
             add(com.jarvisai.app.api.Message("user", currentObservation))
         }
 
-        val model = SecurePrefs.getSelectedModel(context) ?: "gpt-4o"
+        val model = SecurePrefs.getSelectedModel(context)?.trim()?.ifBlank { null }
+            ?: com.jarvisai.app.api.ModelDetector.resolveModel(apiKey, null).id
         
         val response = try {
             llmClient.getChatCompletion(apiKey, currentMessages, systemContext, model, null, baseUrl)

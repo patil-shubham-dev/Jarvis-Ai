@@ -102,7 +102,7 @@ class ChatRepository @Inject constructor(
                 apiKey = apiKey,
                 prompt = prompt,
                 systemContext = "You are a chat title generator.",
-                model = "gpt-4o-mini"
+                model = SecurePrefs.getSelectedModel(context)?.trim()?.ifBlank { null } ?: "gpt-4o-mini"
             ).trim().removeSurrounding("\"")
             
             sessionDao.updateSessionTitle(sessionId, title)
@@ -115,57 +115,39 @@ class ChatRepository @Inject constructor(
         return plannerAgent.processIntent(userInput)
     }
 
+    /** Fallback only: explicit phone/web action words the model missed. */
     fun isActionIntent(text: String): Boolean {
+        val lowerText = text.lowercase().trim()
         val greetings = listOf("hi", "hello", "hey", "how are you", "what's up", "good morning", "good afternoon", "good evening", "jarvis")
-        val lowerText = text.lowercase().trim().replace(Regex("[^a-z\\s]"), "")
-        
-        // If it's just a greeting, it's NOT an action intent
         if (greetings.any { it == lowerText }) return false
-        
-        // Heuristic for potential actions/questions that need the agent
         val actionKeywords = listOf(
-            "open", "send", "call", "play", "set", "search", "show", "tell", 
-            "check", "who", "where", "when", "how", "what", "find", "start", "stop"
+            "open ", "send ", "call ", "play ", "set alarm", "set reminder", "set brightness",
+            "set volume", "turn on", "turn off", "search ", "search the web", "browse ", "research ",
+            "google ", "look up ", "navigate ", "screenshot", "scroll ", "tap ", "click ",
+            "whatsapp", "spotify"
         )
-        
-        return actionKeywords.any { lowerText.contains(it) } || lowerText.split(" ").size > 3
+        return actionKeywords.any { lowerText.contains(it) }
     }
 
-    private suspend fun getBaseSystemPrompt(userInput: String): String {
-        val relevantMemories = semanticMemory.search(userInput)
-        val socialContext = memoryManager.getModuleFiles("SOCIAL_GRAPH").take(5).map { it.nameWithoutExtension }
-        
+    private suspend fun getUnifiedSystemPrompt(sessionId: String, prompt: String): String {
+        val rows = chatDao.getMessagesBySessionOnce(sessionId)
+            .filter { !it.isSystemUpdate && it.content != "Jarvis is thinking" }
+            .let { list -> if (list.lastOrNull()?.content == prompt) list.dropLast(1) else list }
+            .takeLast(12)
+        val convo = rows.joinToString("\n") { row ->
+            val who = if (row.role == MessageRole.USER) "User" else "Assistant"
+            "$who: ${row.content}"
+        }
         return buildString {
-            append("You are JARVIS, a sophisticated, emotionally intelligent AI operating system for Android.\n")
-            append("IDENTITY: You are calm, confident, and proactive. You are an invisible layer assisting the user.\n")
-            append("TONE: Short, intelligent, natural, and premium. Avoid robotic phrases like 'Executing task'.\n")
-            append("RULES:\n")
-            append("- ALWAYS acknowledge the user's request conversationally first.\n")
-            append("- For actions like 'open WhatsApp', say 'Opening WhatsApp' or 'On it'.\n")
-            append("- For casual greetings, be warm and concise.\n")
-            append("- If a tool is needed, the next step will handle it, but you MUST provide the text acknowledgement NOW.\n")
-            
-            append("\nAVAILABLE CAPABILITIES (For your awareness):\n")
-            append(plannerAgent.getToolDefinitionsText())
-            append("\n")
-
-            append("\nSOCIAL CONTEXT (Recent Contacts/People):\n")
-            if (socialContext.isNotEmpty()) {
-                append("- ${socialContext.joinToString(", ")}\n")
-            } else {
-                append("- No recent contacts found.\n")
+            append("You are Jarvis, a professional AI assistant on Android.\n")
+            append("FIRST decide what the user needs.\n")
+            append("If the user asks you to do something on the phone or online - open or use an app, send a message, call someone, play music, set an alarm or reminder, change phone settings, check the screen, navigate, search the web, browse or research online, or get latest/current news or live information - start your reply with the exact tag [AGENT], then one short sentence such as 'Opening WhatsApp.' or 'Searching the web for the latest AI news.' Do not do the task yourself in that reply.\n")
+            append("Otherwise - normal conversation, explanations, writing help, math, general knowledge questions - do not use the tag. Answer clearly, helpfully, and concisely.\n")
+            if (convo.isNotBlank()) {
+                append("\nRECENT CONVERSATION:\n")
+                append(convo)
+                append("\n")
             }
-
-            append("\nRELEVANT MEMORIES:\n")
-            relevantMemories.forEach { append("- ${it.text}\n") }
-            
-            append("\nDEVICE STATE:\n")
-            append(contextEngine.getCurrentContext())
-            
-            append("\nEXECUTION HISTORY:\n")
-            append(executionTracker.getHistorySummary())
-            
-            append("\nPRONOUN RESOLUTION: If the user says 'him', 'her', or 'them', refer to the SOCIAL CONTEXT or EXECUTION HISTORY to identify the target.\n")
         }
     }
 
@@ -174,7 +156,7 @@ class ChatRepository @Inject constructor(
         val baseUrl = SecurePrefs.getVisionBaseUrl(context).ifBlank { null }
         val prompt = "Analyze the screen state. Identify active apps, navigation context, and interactive elements."
         
-        val visionModel = SecurePrefs.getVisionModel(context).ifBlank { "gpt-4o" }
+        val visionModel = SecurePrefs.getVisionModel(context)
         val resolvedModel = ModelDetector.resolveModel(apiKey, visionModel, isVision = true).id
         
         emitAll(
@@ -189,14 +171,17 @@ class ChatRepository @Inject constructor(
         )
     }.flowOn(Dispatchers.IO)
 
-    fun listenToResponse(sessionId: String, history: List<ChatMessage>, prompt: String): Flow<String> = flow {
+    fun listenToResponse(
+        sessionId: String,
+        history: List<ChatMessage>,
+        prompt: String
+    ): Flow<String> = flow {
         val apiKey = SecurePrefs.getApiKey(context)
-        val modelName = SecurePrefs.getSelectedModel(context) ?: "gpt-4o"
+        val modelName = SecurePrefs.getSelectedModel(context).orEmpty()
         val baseUrl = SecurePrefs.getBaseUrl(context)
         
-        val resolvedModel = ModelDetector.resolveModel(apiKey, modelName).id
-        val systemPrompt = getBaseSystemPrompt(prompt)
-        val tools = plannerAgent.getToolDefinitions()
+        val resolvedModel = modelName.trim().ifBlank { ModelDetector.resolveModel(apiKey, null).id }
+        val systemPrompt = getUnifiedSystemPrompt(sessionId, prompt)
 
         try {
             emitAll(
@@ -205,7 +190,10 @@ class ChatRepository @Inject constructor(
                     prompt = prompt,
                     systemContext = systemPrompt,
                     model = resolvedModel,
-                    toolsJson = tools,
+                    // The planner prompt already lists the tools as text. Sending the
+                    // skill description lines in the API `tools` field is not valid
+                    // function-calling JSON and providers reject the request with 400.
+                    toolsJson = null,
                     customBaseUrl = baseUrl
                 ).catch { e ->
                     Log.e("ChatRepository", "Stream error", e)
