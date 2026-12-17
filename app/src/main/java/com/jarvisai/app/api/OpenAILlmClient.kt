@@ -90,7 +90,8 @@ class OpenAILlmClient @Inject constructor(
         val url = if (provider.provider == ModelDetector.Provider.ANTHROPIC) "$baseUrl/messages" else "$baseUrl/chat/completions"
         val bodyJson = JSONObject().apply {
             put("model", model)
-            put("max_tokens", if (provider.provider == ModelDetector.Provider.NVIDIA) 512 else 1024)
+            // NVIDIA NIM reasoning models count hidden reasoning against max_tokens.
+            put("max_tokens", if (provider.provider == ModelDetector.Provider.NVIDIA) 2048 else 1024)
             put("temperature", 0.1) // Lower temperature for more stable tool calls
             put("stream", true)
             
@@ -177,7 +178,8 @@ class OpenAILlmClient @Inject constructor(
         
         val bodyJson = JSONObject().apply {
             put("model", model)
-            put("max_tokens", if (provider.provider == ModelDetector.Provider.NVIDIA) 512 else 1024)
+            // NVIDIA NIM reasoning models count hidden reasoning against max_tokens.
+            put("max_tokens", if (provider.provider == ModelDetector.Provider.NVIDIA) 2048 else 1024)
             put("temperature", 0.0) 
             
             if (toolsJson != null && toolsJson.length() > 0) {

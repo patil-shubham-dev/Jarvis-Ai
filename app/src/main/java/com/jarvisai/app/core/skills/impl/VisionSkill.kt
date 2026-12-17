@@ -95,7 +95,7 @@ class VisionSkill(
             val bytes = ByteArrayOutputStream()
             bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, bytes)
             val base64 = Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP)
-            val model = SecurePrefs.getVisionModel(context).ifBlank { "gpt-4o" }
+            val model = SecurePrefs.getVisionModel(context)
             val resolvedModel = ModelDetector.resolveModel(apiKey, model, isVision = true).id
             llmClient.getCompletion(
                 apiKey = apiKey,

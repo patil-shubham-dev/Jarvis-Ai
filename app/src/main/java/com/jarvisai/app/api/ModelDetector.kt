@@ -71,10 +71,18 @@ object ModelDetector {
         val models = if (isVision) provider.models.filter { isVisionModel(it.id) }
                      else provider.models.filter { isReasoningModel(it.id) }
 
-        return models.firstOrNull { it.id.equals(normalized, ignoreCase = true) }
+        val match = models.firstOrNull { it.id.equals(normalized, ignoreCase = true) }
             ?: models.firstOrNull { getDisplayLabel(it).equals(normalized, ignoreCase = true) }
             ?: models.firstOrNull { it.displayName.equals(normalized, ignoreCase = true) }
-            ?: models.firstOrNull { it.isRecommended }
+        if (match != null) return match
+
+        // A model id saved from a fetched provider list must be used as-is
+        // instead of silently falling back to a stale built-in default.
+        if (normalized.isNotBlank() && !normalized.contains(" ")) {
+            return ModelInfo(normalized, normalized, "", isVision = isVisionModel(normalized))
+        }
+
+        return models.firstOrNull { it.isRecommended }
             ?: models.firstOrNull()
             ?: provider.models.first()
     }
@@ -83,15 +91,21 @@ object ModelDetector {
         val id = modelId.lowercase()
         // Must contain vision keywords or be a known high-end multimodal model
         return (id.contains("vision") || id.contains("4o") || id.contains("gemini-1.5") || 
-               id.contains("claude-3") || id.contains("llava") || id.contains("pixtral")) && 
+               id.contains("claude-3") || id.contains("llava") || id.contains("pixtral") ||
+               id.contains("-vl")) &&
                !id.contains("embedding") && !id.contains("whisper") && !id.contains("tts")
     }
 
     fun isReasoningModel(modelId: String): Boolean {
         val id = modelId.lowercase()
-        // Exclude vision-only models and media models. 
+        // Exclude vision-only, embedding, reranker, guard, code and media models.
         // Most reasoning models can do text, but we want to prioritize "smart" chat/reasoning models.
-        val isMedia = id.contains("vision") || id.contains("embedding") || id.contains("whisper") || id.contains("tts") || id.contains("dall-e")
+        val excluded = listOf(
+            "vision", "embedding", "embed", "whisper", "tts", "dall-e",
+            "rerank", "nvclip", "clip", "gliner", "guard", "detector",
+            "pii", "starcoder", "codegen", "translate", "calibration"
+        )
+        val isMedia = excluded.any { id.contains(it) }
         return !isMedia || id.contains("gpt-4o") || id.contains("claude-3") || id.contains("gemini-1.5")
     }
 
@@ -195,7 +209,11 @@ object ModelDetector {
         provider = Provider.NVIDIA,
         displayName = "Nvidia NIM",
         baseUrl = "https://integrate.api.nvidia.com/v1/",
-        models = listOf(ModelInfo("meta/llama-3.3-70b-instruct", "Llama 3.3 70B", "128K", isRecommended = true))
+        models = listOf(
+            ModelInfo("nvidia/nemotron-3.5-lightning-30b-a3b", "Nemotron 3.5 Lightning 30B", "128K", isRecommended = true),
+            ModelInfo("nvidia/nemotron-3-ultra-550b-a55b", "Nemotron 3 Ultra 550B", "128K"),
+            ModelInfo("nvidia/nemotron-3.5-super-vl-120b-a12b", "Nemotron 3.5 Super VL 120B", "128K", isVision = true)
+        )
     )
 
     private fun togetherProvider() = ProviderInfo(

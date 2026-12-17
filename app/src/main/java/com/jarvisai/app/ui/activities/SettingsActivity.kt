@@ -212,20 +212,30 @@ class SettingsActivity : AppCompatActivity() {
             binding.btnFetchModels.isEnabled = true
             binding.btnFetchModels.text = "Fetch Models"
 
-            val modelsToDisplay = if (fetchedModels.isNotEmpty()) {
-                fetchedModels.filter { ModelDetector.isReasoningModel(it) }
+            val chatModels = if (fetchedModels.isNotEmpty()) {
+                fetchedModels.filter { ModelDetector.isReasoningModel(it) }.sorted()
             } else {
-                providerInfo.models.filter { ModelDetector.isReasoningModel(it.id) }.map { it.id }
+                providerInfo.models.filter { ModelDetector.isReasoningModel(it.id) }.map { it.id }.sorted()
             }
+            // If every fetched model is a vision/media model, still let the user pick one.
+            val modelsToDisplay = chatModels.ifEmpty { fetchedModels.sorted() }
 
             if (modelsToDisplay.isNotEmpty()) {
                 val adapter = ArrayAdapter(this@SettingsActivity, android.R.layout.simple_dropdown_item_1line, modelsToDisplay)
                 binding.spinnerModel.setAdapter(adapter)
 
-                val bestModel = modelsToDisplay.firstOrNull {
-                    it == "gpt-4o" || it.contains("claude-3-5-sonnet") ||
-                    it.contains("deepseek-chat") || it.contains("llama-3.3-70b")
-                } ?: modelsToDisplay.firstOrNull()
+                // Keep a previously saved model if the provider still offers it.
+                val current = binding.spinnerModel.text?.toString()?.trim().orEmpty()
+                val preferredPatterns = listOf(
+                    "gpt-4o", "claude-3", "deepseek-chat", "nemotron-3.5-lightning",
+                    "nemotron", "llama-3", "qwen", "kimi", "gemma", "glm", "mistral"
+                )
+                val bestModel = when {
+                    current in modelsToDisplay -> current
+                    else -> preferredPatterns.firstNotNullOfOrNull { pattern ->
+                        modelsToDisplay.firstOrNull { it.contains(pattern, ignoreCase = true) }
+                    } ?: modelsToDisplay.firstOrNull()
+                }
 
                 if (bestModel != null) {
                     binding.spinnerModel.setText(bestModel, false)
@@ -246,7 +256,7 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         val providerInfo = ModelDetector.detect(apiKey)
-        val baseUrl = providerInfo.effectiveBaseUrl
+        val baseUrl = providerInfo.effectiveBaseUrl.trimEnd('/')
         val model = binding.spinnerModel.text.toString().trim().ifEmpty { providerInfo.models.firstOrNull()?.id ?: "gpt-4o-mini" }
 
         binding.btnTestConnection.isEnabled = false
@@ -331,7 +341,7 @@ class SettingsActivity : AppCompatActivity() {
         SecurePrefs.saveApiKey(this, apiKey)
         SecurePrefs.saveBaseUrl(this, baseUrl)
         SecurePrefs.saveProvider(this, providerInfo.provider.name)
-        SecurePrefs.saveSelectedModel(this, selectedModel.ifBlank { providerInfo.models.first().id })
+        SecurePrefs.saveSelectedModel(this, selectedModel.ifBlank { ModelDetector.resolveModel(apiKey, null).id })
 
         showToast("Ready: ${providerInfo.displayName} $selectedModel")
     }
@@ -346,7 +356,12 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         val savedModel = SecurePrefs.getSelectedModel(this)
-        binding.spinnerModel.setText(savedModel ?: "gpt-4o-mini", false)
+        val fallbackModel = if (savedKey.isNotBlank()) {
+            ModelDetector.resolveModel(savedKey, null).id
+        } else {
+            "gpt-4o-mini"
+        }
+        binding.spinnerModel.setText(savedModel?.ifBlank { fallbackModel } ?: fallbackModel, false)
 
         val lastVerified = SecurePrefs.getLastVerified(this)
         if (lastVerified > 0) {

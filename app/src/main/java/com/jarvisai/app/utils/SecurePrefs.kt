@@ -120,7 +120,7 @@ object SecurePrefs {
         get(context).edit().putString(KEY_VISION_MODEL, model).apply()
 
     fun getVisionModel(context: Context): String =
-        get(context).getString(KEY_VISION_MODEL, "gpt-4o") ?: "gpt-4o"
+        get(context).getString(KEY_VISION_MODEL, "") ?: ""
 
     fun saveVisionProvider(context: Context, provider: String) =
         get(context).edit().putString(KEY_VISION_PROVIDER, provider).apply()

@@ -58,7 +58,8 @@ class LearningEngine @Inject constructor(
         """.trimIndent()
 
         try {
-            val model = ModelDetector.resolveModel(apiKey, null).id
+            val model = SecurePrefs.getSelectedModel(context)?.trim()?.ifBlank { null }
+                ?: ModelDetector.resolveModel(apiKey, null).id
             val response = llmClient.getCompletion(apiKey, prompt, "You are the Jarvis Memory Extractor.", model)
             val json = JSONObject(response.substringAfter("{").substringBeforeLast("}", response))
             
@@ -111,7 +112,8 @@ class LearningEngine @Inject constructor(
         """.trimIndent()
 
         try {
-            val model = ModelDetector.resolveModel(apiKey, null).id
+            val model = SecurePrefs.getSelectedModel(context)?.trim()?.ifBlank { null }
+                ?: ModelDetector.resolveModel(apiKey, null).id
             val response = llmClient.getCompletion(apiKey, prompt, "You are the Jarvis Behavioral Analyst.", model)
             parseAndProposeRoutines(response)
         } catch (e: Exception) {
