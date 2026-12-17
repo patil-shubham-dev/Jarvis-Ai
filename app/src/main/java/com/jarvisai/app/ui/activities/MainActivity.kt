@@ -390,7 +390,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        checkAccessibilityStatus()
         updateStatus()
     }
 
@@ -428,18 +427,12 @@ class MainActivity : AppCompatActivity() {
         binding.textTitle.text = getString(R.string.chat_wordmark)
         val provider = SecurePrefs.getProvider(this)
         val hasProvider = provider.isNotEmpty() && provider != "UNKNOWN"
-        val accessibilityReady = isAccessibilityServiceEnabled() &&
-            com.jarvisai.app.service.JarvisAccessibilityService.instance != null
 
         val label: Int
         val dotColor: Int
         when {
             !hasProvider -> {
                 label = R.string.chat_state_offline
-                dotColor = R.color.warn
-            }
-            !accessibilityReady -> {
-                label = R.string.chat_state_setup
                 dotColor = R.color.warn
             }
             else -> {

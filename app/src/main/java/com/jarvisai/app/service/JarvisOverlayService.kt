@@ -478,6 +478,7 @@ class JarvisOverlayService : Service(), ApprovalGate.Presenter {
     private fun launchJarvis() {
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra("WAKE_WORD_TRIGGERED", true)
         }
         startActivity(intent)
     }
